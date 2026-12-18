@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>栃木 山名・中継局ファインダー</title>
+<meta name="claude:search" content="標高データから実際の地形で山並みを描く。スマートフォンのGPSと電子コンパスを使い、向いている方向に見える栃木県周辺の山の名前を表示する山岳同定アプリ。テレビ中継局の位置・方位・距離・見通しの目安も表示する。画面上部には地形から描いた山並みのパノラマがあり、ドラッグで方位を変えられる。山座同定、ピークファインダー、方位図。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf8f3,#0e1320);--ink:light-dark(#1a2131,#e8ecf4);--mut:light-dark(#5a6478,#9aa5bb);
+--card:light-dark(rgba(255,255,255,.86),rgba(20,27,44,.86));--line:light-dark(#dcd6cc,#2b3550);
+--acc:#d9381e;--st:light-dark(#1663c7,#5aa2ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Shippori Mincho B1",serif;line-height:1.1;margin:0}
+h1{font-size:clamp(17px,5.2vw,32px);white-space:nowrap;color:light-dark(#2a7d3a,#5fcf7a)}h2{font-size:22px;margin-bottom:12px}
+.top,.view,.ctrl,.msg,.focus{position:relative;z-index:1}
+.top{padding:16px clamp(16px,4vw,32px) 12px;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center}
+.top p{margin:0;color:light-dark(#2a7d3a,#5fcf7a);font-size:15px}
+.view{position:relative;height:min(62vh,560px);min-height:340px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#pano{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.hud{position:absolute;left:0;right:0;top:10px;display:flex;justify-content:center;pointer-events:none}
+.hdg{background:rgba(10,14,26,.72);color:#fff;border-radius:999px;padding:4px 16px;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+.focus{margin:0;background:#141a2b;color:#fff;border-left:6px solid var(--acc);padding:10px clamp(16px,4vw,32px);font-size:14px;line-height:1.45;min-height:64px}
+.focus.none{color:#9aa5bb}
+.focus b{font-size:20px;display:block}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;padding:12px clamp(16px,4vw,32px);align-items:center}
+button,select,input{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:700}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.on{outline:2px solid var(--st);outline-offset:-2px}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--st);outline-offset:2px}
+select,input{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px;width:100%}
+input[type=range]{padding:0;accent-color:var(--acc)}
+.msg{margin:0 clamp(16px,4vw,32px);font-size:14px;color:var(--mut)}
+.msg.warn{color:var(--acc)}
+main{max-width:1240px;margin:0 auto;padding:16px clamp(16px,4vw,32px) 40vh;display:grid;gap:20px;position:relative;z-index:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;backdrop-filter:blur(6px)}
+#radar{width:100%;aspect-ratio:1;display:block}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}
+label{font-size:13px;color:var(--mut);display:block}
+.kv{display:grid;grid-template-columns:minmax(0,1fr);gap:0;font-variant-numeric:tabular-nums}
+.kv dt{color:var(--mut);font-size:12px;margin-top:10px}.kv dt:first-child{margin-top:0}.kv dd{margin:2px 0 0;font-weight:700;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+#tPk td.wrap{white-space:normal}
+@media(max-width:600px){#tPk th,#tPk td,#tSt th,#tSt td{padding:8px 3px;font-size:13px}}
+i.bar{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:4px;min-width:90px}i.bar i{height:100%;border-radius:3px;background:var(--st)}i.bar i.ok{background:#1d9a5b}i.bar i.warn{background:#d9a21e}i.bar i.ng{background:var(--acc)}
+.warn{color:#b07a00;font-weight:700}
+#tSt td small{white-space:normal}#tSt td:first-child small{max-width:22em}
+@media(max-width:600px){#tSt td:first-child small.mm{display:none}}
+td small{display:block;color:var(--mut);font-size:12px}
+th{font-size:13px;color:var(--mut);font-weight:400;white-space:normal}
+tbody tr{cursor:pointer}tbody tr:hover{background:light-dark(#f2ece2,#1b2438)}
+.ok{color:light-dark(#1d7a46,#5fd39a);font-weight:700}.ng{color:var(--acc);font-weight:700}
+.dim{color:var(--mut)}
+.note{font-size:13px;color:var(--mut);margin:6px 0 0}
+textarea{width:100%;min-height:220px;font:13px/1.5 ui-monospace,monospace;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+#tSt{table-layout:fixed;width:100%}#tSt th,#tSt td{white-space:normal;overflow-wrap:anywhere;word-break:normal}
+#tSt th:nth-child(1){width:27%}#tSt th:nth-child(2){width:18%}#tSt th:nth-child(3){width:21%}#tSt th:nth-child(4){width:34%}
+#tSt i.bar{min-width:0}
+@media(max-width:600px){#tSt th,#tSt td{padding:8px 2px;font-size:12px}#tSt td b{font-size:13px}#tSt td small{font-size:11px;line-height:1.35}}
+</style>
+<script>if(!CanvasRenderingContext2D.prototype.roundRect){CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(+r||0,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()}}
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <h1>栃木県中継局ファインダー</h1>
+  <p>スマホを山に向けると、山の名前と受信局の方向がわかります。</p>
+</header>
+
+<section class="view" aria-label="山並みパノラマ">
+  <canvas id="pano"></canvas>
+  <div class="hud"><div id="hdg" class="hdg">---°</div></div>
+  </section>
+<div id="focus" class="focus" aria-live="polite"></div>
+<div class="ctrl">
+  <button id="bGps" class="pri">GPSで現在地</button>
+  <button id="bCmp">コンパス開始</button>
+  <button id="bOut" aria-label="視野を広げる">広角</button>
+  <button id="bIn" aria-label="視野を狭める">望遠</button>
+  <button id="bSt" class="on" aria-pressed="true">中継局を表示</button>
+  <button id="bNl" aria-pressed="false">山影の局も表示</button>
+  <button id="bCalc" aria-pressed="false">計算根拠を表示</button>
+  <label for="wx" style="display:flex;align-items:center;gap:6px;color:var(--ink)">天気<select id="wx" style="width:auto"><option value="clear">晴れ</option><option value="thin">薄曇り</option><option value="cloud">曇り</option><option value="rain">雨</option><option value="fog">霧</option></select></label>
+  <label for="tm" style="display:flex;align-items:center;gap:6px;color:var(--ink)">時刻<select id="tm" style="width:auto"></select></label>
+  <span id="sunInfo" class="dim" style="font-size:13px"></span>
+  <label for="vex" style="display:flex;align-items:center;gap:6px;color:var(--ink)">高さ強調<select id="vex" style="width:auto"><option>4</option><option selected>6</option><option>8</option><option>12</option><option>16</option></select>倍</label>
+</div>
+<p id="msg" class="msg">パノラマを左右にドラッグすると方位を変えられます。縦方向は見やすさのため強調しています(画面に収まる範囲で最大「高さ強調」の倍率)。近い山ほど濃い緑で木々の質感が見え、遠い山ほど青く霞んで淡くなります。山名の後ろの数字は距離です。</p>
+
+<main>
+  <section class="grid">
+    <div class="card">
+      <h2>周囲の方位図</h2>
+      <canvas id="radar" aria-label="現在地を中心にした山と中継局の方位図"></canvas>
+      <div class="row" style="margin-top:8px">
+        <div><label for="rng">表示範囲</label>
+          <select id="rng"><option value="20">20 km</option><option value="40">40 km</option><option value="60" selected>60 km</option><option value="120">120 km</option></select></div>
+        <div><label for="hdgR">方位(手動)</label><input id="hdgR" type="range" min="0" max="359" value="315"></div>
+      </div>
+      <div class="row" style="grid-template-columns:1fr;margin-top:8px"><div><label for="mapSel">背景地図</label><select id="mapSel"><option value="gsi" selected>国土地理院の地図（淡色）＋陰影起伏</option><option value="gsip">国土地理院の地図（淡色）のみ</option><option value="relief">陰影起伏図（標高データ）</option><option value="none">なし</option></select></div></div>
+      <p class="note" id="legend"><span style="color:light-dark(#1f6b3a,#7fd3a2)">▲</span> 山(見えるもの)　<span style="color:#6b7389">▲</span> 隠れる山　<span style="color:#1e8a4c">■</span> 中継局(電界60以上)　<span style="color:#e07800">■</span> 48〜59　<span style="color:#6b7389">■</span> 48未満　<span style="color:#d9381e">●</span> 現在地　中継局名の数字は電界強度(dBμV/m)　背景は選択した地図(陰影起伏図の緑=低地、茶=山地、白=高所。地理院タイルは出典：国土地理院)</p>
+    </div>
+    <div class="card">
+      <h2>現在地</h2>
+      <dl class="kv" id="pos"></dl>
+      <div class="row" style="grid-template-columns:minmax(0,1fr) auto;align-items:end">
+        <div><label for="iAd">住所で検索（栃木県内・町丁目まで）</label><input id="iAd" placeholder="例: 宇都宮市 簗瀬町 / 那須塩原市 黒磯" autocomplete="street-address"></div>
+        <button id="bAd" class="pri" style="min-height:44px">検索</button>
+      </div>
+      <div id="adRes" class="note" style="margin:6px 0 10px"></div>
+      <div class="row" style="grid-template-columns:1fr">
+        <div><label for="pre">地点を選ぶ</label><select id="pre"></select></div>
+      </div>
+      <div class="row" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <div><label for="iLat">緯度</label><input id="iLat" inputmode="decimal"></div>
+        <div><label for="iLon">経度</label><input id="iLon" inputmode="decimal"></div>
+        <div><label for="iAlt">標高 m</label><input id="iAlt" inputmode="decimal"></div>
+      </div>
+      <div class="row" style="grid-template-columns:1fr"><div><label for="iAnt">受信アンテナ（UHF）</label><select id="iAnt"><option value="0">基準ダイポール（利得0dBd）</option><option value="14" selected>八木 14素子（6.8〜10.5dBd・ch依存）</option><option value="20">八木 20素子（約12dBd）</option><option value="x">手動（利得を直接入力）</option></select></div></div>
+      <div class="row" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><label for="iRh">受信点の高さ m</label><input id="iRh" inputmode="decimal" value="4"></div><div><label for="iGn">アンテナ利得 dBd</label><input id="iGn" inputmode="decimal" value="6.8〜10.5"></div><div><label for="iFd">ケーブル損失 dB</label><input id="iFd" inputmode="decimal" value="0"></div></div>
+      <div class="btns"><button id="bSet">この座標を使う</button></div>
+      <p class="note">GPSの標高が取得できない場合は手入力してください。見通し判定の精度に影響します。住所検索は町丁目の代表点（番地までの精度ではありません）です。正確な地点は座標の直接入力またはGPSをお使いください。</p>
+      <h2 style="font-size:17px;margin:14px 0 8px">受信相談メモ</h2>
+      <textarea id="memo" readonly rows="11" style="width:100%;font-size:13px;line-height:1.5"></textarea>
+      <div class="btns"><button id="bMemo">メモをコピー</button></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>受信局の方向</h2>
+    <div class="scroll"><table id="tSt"><thead><tr><th>局名</th><th>方位</th><th>距離・仰角</th><th id="thE">電界強度(概算)</th></tr></thead><tbody></tbody></table></div>
+    <p class="note">行をタップするとその方向を向きます。見通し外（山に遮られる）の中継局は、初期状態では表示していません（「山影の局も表示」で追加できます）。電界強度は、自由空間の式 E₀=7√P/r（＝106.9+10log(ERP[kW])−20log(d[km]) dBμV/m）に、球面大地上の大地反射を含む2波モデル E=2E₀|sin(2πh₁h₂/λr)|（h₁:送信アンテナ地上高、h₂:受信点高、λ:波長）を適用し、見通し外の局は山頂での回折損失(ナイフエッジ回折、最大40dB)を差し引き、アンテナ利得−ケーブル損失を加減した概算値です。周波数はUHFチャンネル周波数対応表(13ch=473.142857MHz、6MHz間隔)から算出しています。送信アンテナ地上高は、赤本データの送信柱形式(鉄塔高)と送信海抜高から求めた推定値です(NHK総合との共用鉄塔は同じ地点のNHK総合の鉄塔高を使用。データのない局は、送信海抜高と標高メッシュの地盤高の差から推定)。初期設定のアンテナは八木14素子で、利得はJEITA「受信システム計算事例集」に基づきチャンネルにより変化します(13chで6.8dBd、52chで10.5dBd、間は直線補間)。各局の方向へ向けた場合の値です(指向特性による方向違いの減衰は含みません)。宇都宮局・足利局は、指向図(水平指向図・垂直指向図)から読み取った送信アンテナの指向特性による電界強度の低下量を、受信点の方位と俯角に応じて差し引いています(他の局は指向図がないため、指向特性は考慮していません)。「計算根拠を表示」で各項目の内訳を確認できます。建物・植生の影響は含みません。判定の目安はJEITA資料の放送エリアの目安に準拠し、アンテナ利得とケーブル損失を除いた電界強度(受信点の電界強度)で判定します(表の電界強度の数値は利得・ケーブル損失を加減した値です)。80dBμV/m以上:強電界、70〜80:中電界、60〜70:放送区域内(端に近い)、55〜60:区域端付近、55未満:区域外です。局データは赤本データ(DTV・関東甲信越)のとちぎTV分です(利用者が読み込んだデータを使用)。標高は送信アンテナの海抜高を使用しています。</p>
+  </section>
+
+  <section class="card">
+    <h2>伝搬路断面図（中継局→現在地）</h2>
+    <div class="row" style="grid-template-columns:1fr"><div><label for="pfSel">中継局</label><select id="pfSel"></select></div></div>
+    <canvas id="pfc" aria-label="中継局から現在地までの地形断面図" style="width:100%;height:260px;display:block;margin-top:8px"></canvas>
+    <p id="pfInfo" class="note"></p>
+    <p class="note">標高メッシュ(約60m)による断面を、標高に応じた配色・陰影と樹木の絵で立体的に表現しています(樹木や家は雰囲気を示す飾りで、実際の植生・建物ではありません)。地球の丸みは等価地球半径係数で補正し、直接波の経路(黄線。見通し外は赤線)と第1フレネルゾーン(点線)を表示します。局の行をタップすると、この図の中継局も切り替わります。</p>
+  </section>
+
+  <details class="card" id="packCard">
+    <summary>局データの読み込み</summary>
+    <p class="note" id="packState"></p>
+    <p class="note">局データパック(stations.json)を読み込むと、中継局の位置・出力・偏波・送信地上高・指向特性が使えます。データはこの端末のブラウザにだけ保存され、外部には送信されません。ファイルを選ぶか、内容を貼り付けてください。</p>
+    <input type="file" id="packFile" accept=".json,application/json">
+    <textarea id="packTa" spellcheck="false" placeholder="ここに stations.json の内容を貼り付け" style="min-height:90px;margin-top:8px"></textarea>
+    <div class="btns"><button id="packLoad" class="pri">読み込む</button><button id="packClear">読み込み済みデータを消去</button></div>
+    <p id="packMsg" class="note"></p>
+  </details>
+
+  <details class="card">
+    <summary>データ編集(中継局リスト)</summary>
+    <p class="note">JSON形式で局名 n、緯度 lat、経度 lon、アンテナ海抜高 h(地盤標高+アンテナ地上高 ant の合計で計算)、チャンネル ch、メモ memo を編集できます。この端末のブラウザに保存されます。</p>
+    <textarea id="ta" spellcheck="false"></textarea>
+    <div class="btns"><button id="bApply" class="pri">反映</button><button id="bCopy">コピー</button><button id="bReset">既定に戻す</button></div>
+    <p id="edMsg" class="note"></p>
+  </details>
+</main>
+<footer class="credit" style="position:relative;z-index:1;padding:14px clamp(16px,4vw,32px) 28px;font-size:12px;line-height:1.7;color:var(--mut)">
+  <b style="color:var(--ink)">出典・クレジット</b><br>
+  地図：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院 地理院タイル（淡色地図）</a>を加工して方位図の背景に使用しています。<br>
+  住所データ：<a href="https://github.com/geolonia/japanese-addresses" target="_blank" rel="noopener">Geolonia 住所データ</a>（<a href="https://creativecommons.org/licenses/by/4.0/deed.ja" target="_blank" rel="noopener">CC BY 4.0</a>）。元データは国土交通省 国土数値情報「位置参照情報（大字・町丁目レベル）」。栃木県分を抜粋・加工して使用しています。<br>
+  標高データ：AWS Terrain Tiles（Terrarium形式）。日本国内は国土地理院の標高データ等を含みます。栃木県内は標高メッシュ約60m、その他は約125mに加工して使用しています。<br>
+  中継局データ：利用者が読み込んだ局データ（赤本データ由来）を使用します。<br>
+  受信計算の参考：JEITA 受信システム事業委員会「受信システム計算事例集」第1.1版（2012年3月）。<br>
+  本アプリの電界強度・山並み・住所位置は概算・簡易表現であり、正確性を保証するものではありません。
+</footer>
+
+<script>
+{
+const R=6371,K=0.13;let VEX=6;
+const LV=[[80,'強電界','ok'],[70,'中電界','ok'],[60,'放送区域内(端)','ok'],[55,'区域端付近','warn'],[-99,'区域外','ng']];
+const gainFor=ch=>S.ant==='14'?(c=>6.8+(c-13)*3.7/39)(Math.min(52,Math.max(13,+ch||29))):S.gain;
+const ecol=e=>e==null?'#6b7389':e>=60?'#1e8a4c':e>=48?'#e07800':'#6b7389';
+const spec=s=>{const m=s.memo||'',o=/出力([\d.]+W)/.exec(m),e=/ERP([\d.]+W)/.exec(m),p=/([HV])偏波/.exec(m);return [o?'出力'+o[1]:'',e?'ERP'+e[1]:'',p?p[1]+'偏波':''].filter(Boolean).join('・')};
+const specS=s=>{const m=s.memo||'',o=/出力([\d.]+W)/.exec(m),e=/ERP([\d.]+W)/.exec(m),p=/([HV])偏波/.exec(m);return (o&&e?o[1]+'/'+e[1]:o?o[1]:'')+(p?' '+p[1]:'')};
+const lvl=e=>e==null?['不明','dim']:(l=>[l[1],l[2]])(LV.find(l=>e>=l[0]));
+const rad=d=>d*Math.PI/180,deg=r=>r*180/Math.PI;
+const norm=a=>((a%360)+360)%360;
+const sd=a=>{a=norm(a);return a>180?a-360:a};
+
+/* ---------- DEM (標高メッシュ) ---------- */
+const DZ=262144,DW=2304,DH=2304,DX0=231680,DY0=101120,BE=[4,9,18,35,60,100,150,215],CD=[2.5,6.5,13,26,47,80,125,175],KML=111.19;
+let DEM=null,DEM2=null,DEM3=null,bgSky=null;const DW3=1024,DH3=768,DX3=231680,DY3=103168;const DW2=2048,DH2=2304,DX2=464640,DY2=203520;
+function demAt(lat,lon){const r=rad(lat),ax=(lon+180)/360*DZ,ay=(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*DZ;
+  if(DEM2){const px=ax*2-DX2,py=ay*2-DY2;
+    if(px>=0&&py>=0&&px<DW2-1&&py<DH2-1){const x=px|0,y=py|0,u=px-x,v=py-y,i=y*DW2+x;return (DEM2[i]*(1-u)+DEM2[i+1]*u)*(1-v)+(DEM2[i+DW2]*(1-u)+DEM2[i+DW2+1]*u)*v}}
+  if(DEM3){const px=ax-DX3,py=ay-DY3;if(px>=0&&py>=0&&px<DW3-1&&py<DH3-1){const x=px|0,y=py|0,u=px-x,v=py-y,i=y*DW3+x;return (DEM3[i]*(1-u)+DEM3[i+1]*u)*(1-v)+(DEM3[i+DW3]*(1-u)+DEM3[i+DW3+1]*u)*v}}
+  const px=ax-DX0,py=ay-DY0;
+  if(px<0||py<0||px>=DW-1||py>=DH-1)return 0;const x=px|0,y=py|0,u=px-x,v=py-y,i=y*DW+x;
+  return (DEM[i]*(1-u)+DEM[i+1]*u)*(1-v)+(DEM[i+DW]*(1-u)+DEM[i+DW+1]*u)*v}
+function demMax(lat,lon,r){const rl=rad(lat),ax=(lon+180)/360*DZ,ay=(1-Math.log(Math.tan(rl)+1/Math.cos(rl))/Math.PI)/2*DZ;let m=0;
+  if(DEM2){const px=Math.round(ax*2-DX2),py=Math.round(ay*2-DY2),rr=r*2;
+    if(px-rr>=0&&py-rr>=0&&px+rr<DW2&&py+rr<DH2){for(let dy=-rr;dy<=rr;dy++)for(let dx=-rr;dx<=rr;dx++){const v=DEM2[(py+dy)*DW2+px+dx];if(v>m)m=v}return m}}
+  if(DEM3){const px=Math.round(ax-DX3),py=Math.round(ay-DY3);if(px-r>=0&&py-r>=0&&px+r<DW3&&py+r<DH3){for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const v=DEM3[(py+dy)*DW3+px+dx];if(v>m)m=v}return m}}
+  const px=Math.round(ax-DX0),py=Math.round(ay-DY0);
+  for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const x=px+dx,y=py+dy;if(x>=0&&y>=0&&x<DW&&y<DH){const v=DEM[y*DW+x];if(v>m)m=v}}return m}
+function rayMax(lat,lon,eye,azd,dmax){const a=rad(azd),sa=Math.sin(a),ca=Math.cos(a),cl=Math.cos(rad(lat));let d=.12,m=-90;
+  while(d<dmax){const h=demAt(lat+d*ca/KML,lon+d*sa/(KML*cl)),dm=d*1000,an=deg(Math.atan2(h-eye-dm*dm*(1-K)/(2*R*1000),dm));if(an>m)m=an;d+=Math.max(.1,d*.003)}return m}
+function rayObs(lat,lon,eye,azd,dmax){const a=rad(azd),sa=Math.sin(a),ca=Math.cos(a),cl=Math.cos(rad(lat));let d=.12,m=-90,md=.12;
+  while(d<dmax){const h=demAt(lat+d*ca/KML,lon+d*sa/(KML*cl)),dm=d*1000,an=deg(Math.atan2(h-eye-dm*dm*(1-K)/(2*R*1000),dm));if(an>m){m=an;md=d}d+=Math.max(.1,d*.003)}return md}
+function knife(exDeg,d1km,d2km,fMHz){const lam=300/fMHz,h=d1km*1000*Math.tan(rad(exDeg));const v=h*Math.sqrt(2*(d1km+d2km)*1000/(lam*d1km*1000*d2km*1000));return v>-0.7?Math.max(0,6.9+20*Math.log10(Math.sqrt((v-.1)*(v-.1)+1)+v-.1)):0}
+function computeSky(lat,lon,eye){
+  const N=1440,B=BE.length,ang=new Float32Array(B*N).fill(-90),hd=new Float32Array(B*N),he=new Float32Array(B*N),cl=Math.cos(rad(lat));
+  for(let i=0;i<N;i++){const a=rad(i/N*360),sa=Math.sin(a),ca=Math.cos(a);let d=.12,k=0,m=-90,md=0,mh=0;
+    const st=()=>{ang[k*N+i]=m;hd[k*N+i]=md;he[k*N+i]=mh;k++};
+    while(k<B){while(k<B&&d>BE[k])st();if(k>=B)break;
+      const h=demAt(lat+d*ca/KML,lon+d*sa/(KML*cl)),dm=d*1000,an=deg(Math.atan2(h-eye-dm*dm*(1-K)/(2*R*1000),dm));
+      if(an>m){m=an;md=d;mh=h}d+=Math.max(.1,d*.003)}
+    while(k<B)st()}
+  return {N,B,ang,hd,he,eye,cd:CD}}
+function skyI(s,k,az){const f=((az%360)+360)%360/360*s.N,i=Math.floor(f);return [k*s.N+i%s.N,k*s.N+(i+1)%s.N,f-i]}
+function skyAng(s,k,az){const [a,b,u]=skyI(s,k,az);return s.ang[a]+(s.ang[b]-s.ang[a])*u}
+const DIRS=['北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西'];
+const dir16=a=>DIRS[Math.round(norm(a)/22.5)%16];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function dist(a,b){const p1=rad(a.lat),p2=rad(b.lat),dp=p2-p1,dl=rad(b.lon-a.lon);const x=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function brg(a,b){const p1=rad(a.lat),p2=rad(b.lat),dl=rad(b.lon-a.lon);return norm(deg(Math.atan2(Math.sin(dl)*Math.cos(p2),Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl))))}
+function elev(dkm,ho,ht){const d=Math.max(dkm,0.01)*1000;const drop=d*d*(1-K)/(2*R*1000);return deg(Math.atan2(ht-ho-drop,d))}
+
+const PEAKS=[
+['日光白根山',36.7986,139.3756,2578],['男体山',36.7653,139.4906,2486],['女峰山',36.8086,139.5317,2483],
+['大真名子山',36.7967,139.5006,2376],['小真名子山',36.8022,139.5106,2323],['太郎山',36.8031,139.4731,2368],
+['錫ヶ岳',36.7681,139.3725,2388],['帝釈山',37.0117,139.3383,2060],['田代山',37.0058,139.3631,1971],
+['鬼怒沼山',36.8936,139.3708,2141],['皇海山',36.6739,139.3364,2144],['庚申山',36.6611,139.3708,1892],
+['袈裟丸山',36.6339,139.3108,1961],['社山',36.7231,139.4422,1827],['半月山',36.7178,139.4686,1753],
+['赤薙山',36.7869,139.5739,2010],['鳴虫山',36.7322,139.6094,1104],['夕日岳',36.6614,139.5878,1526],
+['石裂山',36.6186,139.5978,879],['古賀志山',36.6158,139.7614,583],['高原山(釈迦ヶ岳)',36.8986,139.7781,1795],
+['鶏頂山',36.9058,139.7506,1765],['日留賀岳',36.97,139.825,1849],['大佐飛山',37.0336,139.8728,1908],
+['茶臼岳(那須岳)',37.1225,139.9625,1915],['朝日岳(那須)',37.1314,139.9714,1896],['三本槍岳',37.1428,139.9686,1917],
+['南月山',37.1053,139.9567,1776],['八溝山',36.9314,140.2725,1022],['雨巻山',36.5508,140.1464,533],
+['仏頂山',36.4375,140.1772,431],['太平山',36.4119,139.6939,341],['晃石山',36.4206,139.6789,419],
+['三毳山',36.3542,139.6342,229],['筑波山',36.2253,140.1067,877],['赤城山(黒檜山)',36.5603,139.1933,1828],
+['武尊山',36.8044,139.1328,2158],['燧ヶ岳',36.955,139.285,2356],['至仏山',36.9033,139.1733,2228],
+['会津駒ヶ岳',37.0464,139.3533,2133],['浅間山',36.4064,138.5231,2568],['富士山',35.3606,138.7275,3776]
+].map(([n,lat,lon,h])=>({n,lat,lon,h}));
+
+let DEF_ST=[]; // 局データは別ファイル(stations.json)または端末に読み込み
+const PRESETS=[['宇都宮駅',36.559,139.8985,110],['宇都宮 県庁前',36.5657,139.8836,120],['日光 中禅寺湖畔',36.738,139.492,1270],
+['日光東照宮',36.758,139.599,630],['那須塩原駅',36.931,140.02,300],['大田原',36.871,140.017,170],['矢板',36.806,139.924,200],
+['鹿沼',36.567,139.746,110],['足利',36.34,139.45,40],['佐野',36.315,139.578,50],['小山',36.314,139.8,40],['栃木市',36.382,139.734,40],
+['真岡',36.44,140.013,50],['烏山',36.651,140.153,110],['茂木',36.532,140.187,80],
+['古賀志山 山頂',36.6158,139.7614,583],['男体山 山頂',36.7653,139.4906,2486],['茶臼岳 山頂',37.1225,139.9625,1915]];
+
+let PAT={},HG={},TWR={},TWG={}; // 空中線指向特性・送信地上高(局データパックから読み込み)
+const LS='tochigi-yama-st4';
+let ST=DEF_ST;
+const PK='tochigi-pack-v1';
+/* 局データパック(JSON): {stations:[...], hg:{局名:送信地上高m}, pat:{局名:{h:[360],v:[69]}}} */
+function applyPack(p,save){
+  if(!p||!Array.isArray(p.stations)||!p.stations.length||!p.stations.every(s=>s&&s.n!=null&&isFinite(s.lat)&&isFinite(s.lon)))throw new Error('局データの形式が正しくありません(stations 配列が必要です)。');
+  DEF_ST=p.stations;HG=p.hg||{};PAT=p.pat||{};TWR=p.twr||{};TWG=p.twg||{};
+  let ed=null;try{const e=JSON.parse(localStorage.getItem(LS));if(Array.isArray(e)&&e.length)ed=e}catch(e){}
+  ST=ed||DEF_ST;
+  if(save){try{localStorage.setItem(PK,JSON.stringify(p))}catch(e){}}
+  return DEF_ST.length}
+try{const p=JSON.parse(localStorage.getItem(PK));if(p)applyPack(p,false);else{const s=JSON.parse(localStorage.getItem(LS));if(Array.isArray(s)&&s.length)ST=s}}catch(e){}
+
+const S={lat:36.559,lon:139.8985,alt:110,src:'手動(宇都宮駅)',acc:null,hd:315,tgt:315,pitch:0,rh:4,wx:'clear',tm:null,env:null,fov:80,showSt:true,showMap:'gsi',showNl:false,showCalc:false,gain:10.5,ant:'14',fd:0,cmp:false,range:60};
+let P=[],T=[],TA=[],dirty=true;
+const $=id=>document.getElementById(id);
+const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+
+function bumpW(p){return deg(Math.atan((1.2+p.h/420)/Math.max(p.d,0.3)))}
+function bump(p,az){const t=Math.abs(sd(az-p.b))/p.w;if(t>=1)return -99;return p.a0+(p.a-p.a0)*(1-t)**1.25}
+function prof(az,maxD,list){let m=-99;for(const q of list){if(q.d>=maxD||q.d<0.4)continue;const v=bump(q,az);if(v>m)m=v}return m}
+
+function compute(){
+  const o={lat:S.lat,lon:S.lon},gnd=DEM?demAt(S.lat,S.lon):0,ho=Math.max(S.alt,gnd)+S.rh;
+  P=PEAKS.map(p=>{const d=dist(o,p),b=brg(o,p),hE=DEM?Math.max(demMax(p.lat,p.lon,5),p.h*.9):p.h,a=elev(d,ho,hE);const q={...p,d,b,a,a0:elev(d,ho,p.h*0.35)};q.w=bumpW(q);return q}).filter(p=>p.d<220);
+  for(const p of P){p.on=p.d<0.4;p.vis=p.on||p.a>=(DEM?rayMax(S.lat,S.lon,ho,p.b,p.d*.97)-.06:prof(p.b,p.d*0.97,P)-0.03)}
+  T=ST.map(s=>{const d=dist(o,s),b=brg(o,s),ht=(+s.h||0)+(+s.ant||0),a=elev(d,ho,ht);const blk=DEM?rayMax(S.lat,S.lon,ho,b,d*.97):prof(b,d*0.97,P);const los=a>=blk-0.02,ex=los?0:Math.max(0,blk-a),erp=+s.erp||0,fs=erp>0?106.9+10*Math.log10(erp/1000)-20*Math.log10(Math.max(d,1)):null,fq=(+s.ch>=13&&+s.ch<=62)?473.142857+6*(+s.ch-13):600,od=los?0:(DEM?rayObs(S.lat,S.lon,ho,b,d*.97):d*.5),loss=los?0:Math.min(40,knife(ex,Math.max(.1,od),Math.max(.1,d-od),fq)),h1=(+s.hg>0)?+s.hg:(HG[s.n]>0?HG[s.n]:Math.max(15,DEM?(+s.h||0)+(+s.ant||0)-demAt(+s.lat,+s.lon):50)),xr=2*Math.PI*h1*Math.max(S.rh,.5)/((300/fq)*Math.max(d,1)*1000),hc=20*Math.log10(2*Math.max(Math.abs(Math.sin(xr)),.03)),gn=gainFor(s.ch)-S.fd,e=fs==null?null:fs-loss+hc+gn;let pl=0,hl=0,vl=0,dep=0;const PT=PAT[s.n];if(PT){const az=(b+180)%360,i=Math.floor(az),fr=az-i;hl=PT.h[i%360]*(1-fr)+PT.h[(i+1)%360]*fr;dep=deg(Math.atan2(ht-ho+(d*1000)*(d*1000)*(1-K)/(2*R*1000),d*1000));const vi=Math.max(0,dep)/0.5,j=Math.min(Math.floor(vi),67),g=Math.min(vi-j,1);vl=dep>=34?PT.v[68]:PT.v[j]*(1-g)+PT.v[j+1]*g;pl=hl+vl}
+  const e2=e==null?null:e-pl,vt=e2==null?null:e2+20*Math.log10((300/fq)/Math.PI)-6;return {...s,d,b,a,los,fs,loss,hc,gn,fq,h1,pl,hl,vl,dep,e:e2,eJ:e2==null?null:e2-gn,vt}});
+  T.sort((x,y)=>(y.e==null?-999:y.e)-(x.e==null?-999:x.e)||x.d-y.d);
+  TA=T;T=S.showNl?TA:TA.filter(s=>s.los);
+  S.sky=DEM?computeSky(S.lat,S.lon,ho):null;S.gnd=gnd;updEnv();
+  renderTables();try{pfFill()}catch(e){}renderPos();renderMemo();dirty=true;
+}
+
+function updEnv(){let ms=Date.now();if(S.tm!=null){const j=new Date(ms+324e5);ms=Date.UTC(j.getUTCFullYear(),j.getUTCMonth(),j.getUTCDate(),S.tm-9,0)}
+  const sp=sunPos(S.lat,S.lon,ms);S.env=envOf(sp.el,sp.az,S.wx);dirty=true;const e=$('sunInfo');if(e)e.textContent=`太陽 高度${sp.el.toFixed(0)}° 方位${sp.az.toFixed(0)}°`}
+/* ---------- panorama ---------- */
+
+/* ---------- 太陽位置・天気 ---------- */
+function sunPos(lat,lon,ms){const d=new Date(ms),N=(ms-Date.UTC(d.getUTCFullYear(),0,0))/864e5,g=2*Math.PI/365*(N-1+(d.getUTCHours()-12)/24);
+  const eqt=229.18*(.000075+.001868*Math.cos(g)-.032077*Math.sin(g)-.014615*Math.cos(2*g)-.040849*Math.sin(2*g));
+  const dc=.006918-.399912*Math.cos(g)+.070257*Math.sin(g)-.006758*Math.cos(2*g)+.000907*Math.sin(2*g)-.002697*Math.cos(3*g)+.00148*Math.sin(3*g);
+  const mins=d.getUTCHours()*60+d.getUTCMinutes()+d.getUTCSeconds()/60,ha=rad((mins+eqt+4*lon)/4-180),la=rad(lat);
+  const cz=Math.sin(la)*Math.sin(dc)+Math.cos(la)*Math.cos(dc)*Math.cos(ha);
+  return {el:90-deg(Math.acos(Math.max(-1,Math.min(1,cz)))),az:norm(deg(Math.atan2(Math.sin(ha),Math.cos(ha)*Math.sin(la)-Math.tan(dc)*Math.cos(la)))+180)}}
+const STOPS=[[-18,[6,9,22],[16,24,48]],[-12,[10,16,38],[36,44,84]],[-6,[34,48,92],[222,120,92]],[-2,[70,92,150],[246,162,108]],[2,[96,128,188],[250,196,140]],[8,[106,150,204],[232,214,190]],[20,[88,146,208],[196,222,238]],[90,[70,130,205],[186,216,238]]];
+const WXK={clear:[0,0,0],thin:[.3,.5,0],cloud:[.7,1,.06],rain:[.86,1,.14],fog:[.9,0,.38]};
+function envOf(e,az,wx){
+  let i=0;while(i<STOPS.length-2&&e>STOPS[i+1][0])i++;
+  const a=STOPS[i],b=STOPS[i+1],t=Math.max(0,Math.min(1,(e-a[0])/(b[0]-a[0]))),mix=(p,q,t)=>p.map((v,k)=>Math.round(v+(q[k]-v)*t));
+  let top=mix(a[1],b[1],t),hor=mix(a[2],b[2],t);const L=Math.max(.14,Math.min(1,(e+9)/22)),[k,cn,fx]=WXK[wx]||WXK.clear;
+  const gray=(wx==='rain'?[96,104,116]:wx==='fog'?[198,202,206]:[170,176,184]).map(v=>Math.round(v*L));
+  top=mix(top,gray,k);hor=mix(hor,gray.map(v=>Math.min(255,v+10)),k*.9);
+  const clr=wx==='clear'||wx==='thin';
+  return {e,az,wx,top,hor,L,dk:e<-3,cn,fx,stars:clr?(e<-8?1:e<-4?.4:0):0,warm:(e>-3&&e<10&&wx!=='rain'&&wx!=='fog')?Math.max(0,1-Math.abs(e-2)/8)*(1-k):0}}
+const ENV0=envOf(40,180,'clear');
+
+/* ---------- 雲 ---------- */
+const mixa=(p,q,t)=>p.map((v,k)=>Math.round(v+(q[k]-v)*t));
+function cloudCols(env){let lit,shade;
+  if(env.dk){lit=[98,110,152];shade=[36,44,76]}
+  else{lit=[255,255,255];shade=[164,180,208];
+    if(env.wx==='cloud'){lit=[238,240,244];shade=[146,154,170]}
+    if(env.wx==='rain'){lit=[152,158,170];shade=[82,88,102]}
+    if(env.warm>0){lit=mixa(lit,[255,190,130],env.warm*.85);shade=mixa(shade,[150,118,150],env.warm*.55)}
+    const k=Math.min(1,.45+env.L*.55);lit=lit.map(v=>Math.round(v*k));shade=shade.map(v=>Math.round(v*k))}
+  return [lit,shade]}
+const CLD=(()=>{let r=4242;const lc=()=>(r=(Math.imul(r,1103515245)+12345)>>>0)/4294967296,a=[];for(let i=0;i<28;i++)a.push({az:lc()*360,el:3+lc()*lc()*40+lc()*4,s:lc(),v:i%4});return a})();
+const CSP=new Map();
+function cloudSprite(v,lit,shade){const key=v+'|'+lit.map(x=>x>>3)+'|'+shade.map(x=>x>>3);if(CSP.has(key))return CSP.get(key);
+  if(CSP.size>60)CSP.clear();
+  const c=document.createElement('canvas');c.width=400;c.height=240;const g=c.getContext('2d');let r=1000+v*7919;const lc=()=>(r=(Math.imul(r,1103515245)+12345)>>>0)/4294967296;
+  const base=170,n=60+v*8,pf=[];
+  for(let i=0;i<n;i++){const x=(lc()-.5)*300,e=Math.abs(x)/150,mh=125*Math.pow(Math.max(0,1-e*e),.7)*(.6+.4*lc()),y=base-lc()*lc()*mh-8,rad=16+lc()*38*(1-e*.5)+(base-y)*.12;pf.push([x+200,y,rad])}
+  pf.sort((p,q)=>q[1]-p[1]);
+  for(const [x,y,rad] of pf){const gr=g.createRadialGradient(x-rad*.25,y-rad*.35,rad*.1,x,y,rad),sh=(y-(base-140))/140;
+    const m=mixa(lit,shade,Math.max(0,Math.min(.55,sh*.6)));
+    gr.addColorStop(0,`rgba(${lit},.97)`);gr.addColorStop(.55,`rgba(${m},.9)`);gr.addColorStop(1,`rgba(${shade},0)`);g.fillStyle=gr;g.beginPath();g.arc(x,y,rad,0,7);g.fill()}
+  g.globalCompositeOperation='source-atop';const sg=g.createLinearGradient(0,base-90,0,base+6);sg.addColorStop(0,`rgba(${shade},0)`);sg.addColorStop(1,`rgba(${shade},.6)`);g.fillStyle=sg;g.fillRect(0,0,400,240);
+  g.globalCompositeOperation='destination-out';const eg=g.createLinearGradient(0,base-6,0,base+24);eg.addColorStop(0,'rgba(0,0,0,0)');eg.addColorStop(1,'rgba(0,0,0,1)');g.fillStyle=eg;g.fillRect(0,base-6,400,240);
+  CSP.set(key,c);return c}
+function drawScene(cv,view,opt){
+  const ctx=cv.getContext('2d'),dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
+  if(!W||!H)return null;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const env=view.env||ENV0,dk=env.dk,sc=W/view.fov,y0=H*(opt.y0||0.66)+(view.pitch||0)*sc*2;
+  let vx=VEX,mA=0;for(const p of view.P){if(!p.on&&Math.abs(sd(p.b-view.hd))<view.fov/2+p.w*1.2&&p.a>mA)mA=p.a}
+  if(view.sky){const s=view.sky;for(let x=0;x<=W;x+=4){const a=skyAng(s,s.B-1,view.hd+(x-W/2)/sc);if(a>mA)mA=a}}
+  if(mA>0)vx=Math.max(1,Math.min(VEX,(y0-(opt.top||90))/(mA*sc)));
+  const Y=a=>y0-Math.max(-8,Math.min(a,40))*sc*vx;
+  const g=ctx.createLinearGradient(0,0,0,y0);g.addColorStop(0,`rgb(${env.top})`);g.addColorStop(1,`rgb(${env.hor})`);
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  const near=dk?[12,42,28]:[28,92,52],far=dk?[52,92,76]:[168,204,170];
+  const col=(d,al=1)=>{const t=Math.min(1,Math.pow(d/110,0.6));return `rgba(${near.map((c,i)=>Math.round(c+(far[i]-c)*t)).join(',')},${al})`};
+  const hz=env.hor;
+  if(env.stars){let rs=12345;const lc=()=>(rs=(Math.imul(rs,1103515245)+12345)>>>0);for(let q=0;q<160;q++){const az=lc()%36000/100,el=lc()%7000/100+1,x=W/2+sd(az-view.hd)*sc,y=y0-el*sc*.8;if(x<0||x>W||y<0||y>y0)continue;ctx.fillStyle=`rgba(255,255,240,${env.stars*(.25+.7*(lc()%10)/10)})`;ctx.fillRect(x,y,1.4,1.4)}}
+  if(env.e>-4){const sx=W/2+sd(env.az-view.hd)*sc,sy=y0-env.e*sc,low=env.e<10,ga={clear:.8,thin:.55,cloud:.25,rain:0,fog:.15}[env.wx]*Math.min(1,(env.e+4)/6),R0=W*(low?.55:.4);
+    if(ga>0&&sx>-R0&&sx<W+R0){const sg=ctx.createRadialGradient(sx,sy,0,sx,sy,R0);sg.addColorStop(0,low?`rgba(255,190,120,${ga})`:`rgba(255,245,215,${ga*.8})`);sg.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=sg;ctx.fillRect(0,0,W,y0)}
+    if((env.wx==='clear'||env.wx==='thin')&&env.e>-1&&sx>-20&&sx<W+20){ctx.fillStyle=low?'#fff1c8':'#fffbe8';ctx.beginPath();ctx.arc(sx,sy,low?14:11,0,7);ctx.fill()}}
+  {const [lit,shade]=cloudCols(env),amul=dk?.6:1;
+    if(env.wx!=='fog'){
+      // wispy cirrus
+      const nci=env.wx==='clear'?5:env.wx==='thin'?11:0;
+      ctx.lineCap='round';
+      for(let q=0;q<nci;q++){const c=CLD[q],x=W/2+sd(c.az-view.hd)*sc,y=y0-(8+c.el*.9)*sc*.9,len=(160+c.s*220)*(W/420+.6);if(x<-len||x>W+len)continue;
+        for(let j=0;j<7;j++){ctx.strokeStyle=`rgba(${lit},${(.05+.05*((j+q)%3))*amul*(env.wx==='thin'?1.5:1)})`;ctx.lineWidth=1+(j%3)*1.4;ctx.beginPath();ctx.moveTo(x-len/2,y+j*3.2-8);ctx.quadraticCurveTo(x-len*.1,y-len*.05+j*2.2-8,x+len/2,y+len*.05+j*3.5-8);ctx.stroke()}}
+      // veil for overcast
+      if(env.cn>.5){const vg=ctx.createLinearGradient(0,0,0,y0);vg.addColorStop(0,`rgba(${shade},${.38*env.cn})`);vg.addColorStop(.6,`rgba(${mixa(shade,lit,.5)},${.22*env.cn})`);vg.addColorStop(1,`rgba(${lit},${.12*env.cn})`);ctx.fillStyle=vg;ctx.fillRect(0,0,W,y0)}
+      // cumulus sprites
+      const nc=env.wx==='clear'?7:env.wx==='thin'?9:env.wx==='cloud'?20:24,list=CLD.slice(0,nc).sort((p,q)=>p.el-q.el),ga=(env.wx==='clear'?.95:env.wx==='thin'?.7:.92)*amul;
+      for(const c of list){const x=W/2+sd(c.az-view.hd)*sc,el=c.el;if(el<2&&env.wx==='clear')continue;
+        const w=(150+c.s*260)*(W/420+.6)*(.45+Math.min(1,el/35)*.75)*(env.cn>.5?1.5:1),sy=.35+.65*Math.min(1,el/30),h=w*.56*sy,y=y0-el*sc*.9;
+        if(x<-w||x>W+w)continue;ctx.globalAlpha=ga;ctx.drawImage(cloudSprite(c.v,lit,shade),x-w/2,y-h*.75,w,h);ctx.globalAlpha=1}}
+  }
+  const hash=str=>{let h=2166136261;for(const c of str){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+  const vn=(x,sd)=>{const i=Math.floor(x),f=x-i,u=f*f*(3-2*f);const r=k=>{let h=Math.imul(k*374761393+sd*668265263,1274126177);h^=h>>>13;return ((Math.imul(h,1274126177)>>>0)%10000)/10000};return r(i)*(1-u)+r(i+1)*u};
+  const mo=new Date().getMonth()+1;
+  const snowH=3100;
+  if(view.sky){const sk=view.sky,xs=[];for(let x=0;x<=W+2;x+=2)xs.push(x);
+    const YS=[];for(let k=0;k<sk.B;k++)YS.push(xs.map(x=>Y(skyAng(sk,k,view.hd+(x-W/2)/sc))));
+    for(let k=sk.B-1;k>=0;k--){
+      const dc=sk.cd[k],tt=Math.min(1,dc/90),sdk=k*977+5;
+      const c0=dk?[8,38,22]:[16,72,36],c1=dk?[34,70,60]:[92,134,92],c2=dk?[44,86,74]:[104,150,116];
+      const body=tt<.4?c0.map((c,i)=>Math.round(c+(c1[i]-c)*tt/.4)):c1.map((c,i)=>Math.round(c+(c2[i]-c)*Math.pow((tt-.4)/.6,.8)));
+      const lit=body.map(v=>Math.min(255,Math.round(v*1.3+(dk?10:20)))),hzg=dk?[40,66,64]:[208,226,204],mixc=(c,t)=>c.map((v,i)=>Math.round(v+(hzg[i]-v)*t)),fogT=Math.min(.95,.04+Math.pow(Math.min(1,dc/110),.9)*.8+env.fx);
+      const ys=YS[k];let top=H;for(const y of ys)if(y<top)top=y;
+      ctx.save();ctx.beginPath();ctx.moveTo(0,H);xs.forEach((x,i)=>ctx.lineTo(x,ys[i]));ctx.lineTo(W+2,H);ctx.closePath();
+      const g=ctx.createLinearGradient(0,top,0,y0+30);g.addColorStop(0,`rgb(${mixc(lit,fogT*.45)})`);g.addColorStop(.55,`rgb(${mixc(body,fogT*.8)})`);g.addColorStop(1,`rgb(${mixc(body,Math.min(1,fogT*1.1+.04))})`);
+      ctx.fillStyle=g;ctx.fill();ctx.clip();
+      // snow
+      const hsn=[];for(let i=0;i<xs.length;i++){const [a,b,u]=skyI(sk,k,view.hd+(xs[i]-W/2)/sc);hsn.push([sk.he[u<.5?a:b],sk.hd[u<.5?a:b]])}
+      let seg=null;const flush=()=>{if(seg&&seg.length>1){ctx.beginPath();seg.forEach((q,j)=>j?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));for(let j=seg.length-1;j>=0;j--)ctx.lineTo(seg[j][0],seg[j][2]);ctx.closePath();ctx.fillStyle=`rgba(${dk?'200,212,240':'252,253,255'},${k===sk.B-1?.97:.85*(1-Math.min(1,dc/110)*.45)})`;ctx.fill()}seg=null};
+      for(let i=0;i<xs.length;i++){const [eh,dh]=hsn[i];if(eh>snowH&&dh>0&&k<sk.B-1){const sy=Y(elev(dh,sk.eye-0,snowH)),jit=(vn(xs[i]*.06,sdk)-.5)*Math.min(14,(eh-snowH)*.02*sc*vx*.3);(seg=seg||[]).push([xs[i],ys[i],Math.max(ys[i]+1,sy+jit)])}else flush()}flush();
+      // gullies (near bands)
+      if(dc<40){ctx.lineWidth=1;const m=Math.round(W/9*(1-dc/40)),h2s=(a)=>{let h=Math.imul(a*2654435761+sdk,1274126177)>>>0;return (h^(h>>>13))%1000/1000};
+        for(let q=0;q<m;q++){const i=Math.floor(h2s(q)*(xs.length-2))+1,x=xs[i],y=ys[i],sl=ys[i+1]-ys[i-1],len=(y0-y)*(.25+.5*h2s(q+999)),dir=sl<0?-1:1;
+          ctx.strokeStyle=`rgba(5,25,15,${.17*(1-dc/40)})`;ctx.beginPath();ctx.moveTo(x,y+1);ctx.quadraticCurveTo(x+dir*len*.15,y+len*.5,x+dir*len*.3,y+len);ctx.stroke();
+          ctx.strokeStyle=`rgba(235,255,205,${.08*(1-dc/40)})`;ctx.beginPath();ctx.moveTo(x+2,y+1);ctx.lineTo(x+2+dir*len*.22,y+len*.8);ctx.stroke()}}
+      // forest texture (nearest bands)
+      if(dc<10){const cnt=Math.round(W*.6*(1-dc/10));let rs=sdk;for(let q=0;q<cnt;q++){rs=(Math.imul(rs,1103515245)+12345)>>>0;const i=(rs>>8)%xs.length,x=xs[i],y=ys[i];rs=(Math.imul(rs,1103515245)+12345)>>>0;
+        const yy=y+((rs>>8)%1000)/1000*(y0-y)*.9,sz=2+3*(1-dc/10)*((yy-y)/(y0-y+1)+.3);ctx.fillStyle=`rgba(${(rs&1)?'4,30,14':'150,200,110'},${(rs&1)?.22:.08})`;ctx.beginPath();ctx.moveTo(x,yy-sz*1.6);ctx.lineTo(x+sz*.7,yy);ctx.lineTo(x-sz*.7,yy);ctx.fill()}}
+      ctx.restore();
+      if(k===sk.B-1){const fu=view.P.find(q=>q.n==='富士山');
+        if(fu&&fu.vis&&fu.d>100){const hw=deg(Math.atan(19/fu.d)),xc=W/2+sd(fu.b-view.hd)*sc,aT=fu.a,aB=elev(fu.d,sk.eye,1100),n=60;
+          if(xc>-hw*sc*1.3&&xc<W+hw*sc*1.3){const pf=u=>{const t=Math.abs(u);let v=Math.pow(1-t,2.15);if(t<.05)v-=.05*(1-t/.05)*(1-t/.05)*(1-t/.05>0?1:0);return v+(vn(u*24+7,901)-.5)*.012*(1-t)};
+            const pts=[];for(let i=-n;i<=n;i++){const u=i/n;pts.push([xc+u*hw*sc,Y(aB+(aT-aB)*Math.max(0,pf(u))),u])}
+            ctx.save();ctx.beginPath();ctx.moveTo(pts[0][0],H);for(const q of pts)ctx.lineTo(q[0],q[1]);ctx.lineTo(pts[pts.length-1][0],H);ctx.closePath();
+            const fg=ctx.createLinearGradient(0,Y(aT),0,Math.max(y0,Y(aT)+hw*sc*.6));fg.addColorStop(0,dk?'rgba(86,100,156,.97)':'rgba(92,112,166,.96)');fg.addColorStop(.6,dk?'rgba(62,78,128,.8)':'rgba(118,140,184,.7)');fg.addColorStop(1,dk?'rgba(50,66,108,.1)':'rgba(170,190,216,.08)');
+            ctx.fillStyle=fg;ctx.fill();ctx.clip();
+            const sh=ctx.createLinearGradient(xc-hw*sc*.1,0,xc+hw*sc,0);sh.addColorStop(0,'rgba(255,255,255,.12)');sh.addColorStop(.25,'rgba(0,0,0,0)');sh.addColorStop(1,`rgba(26,34,90,${dk?.4:.3})`);ctx.fillStyle=sh;ctx.fillRect(xc-hw*sc,Y(aT)-4,hw*sc*2,H);
+            // gullies
+            ctx.lineWidth=1;for(let q=-9;q<=9;q++){if(q===0)continue;const x1=xc+q*hw*sc*.07,y1=Y(aB+(aT-aB)*Math.max(0,pf(q*.07)));ctx.strokeStyle=`rgba(40,50,110,${.18+.05*(q&1)})`;ctx.beginPath();ctx.moveTo(x1,y1+2);ctx.lineTo(x1+q*hw*sc*.05,Math.min(H,y1+hw*sc*.8));ctx.stroke()}
+            // snow cap with tongues
+            ctx.beginPath();for(let i=-n;i<=n;i++){const u=i/n,v=aB+(aT-aB)*Math.max(0,pf(u)),t=Math.abs(u);if(pf(u)>.7){i===-n||ctx.moveTo?0:0}}
+            const top2=[],bot=[];for(let i=-n;i<=n;i++){const u=i/n;if(pf(u)>.66){top2.push([xc+u*hw*sc,Y(aB+(aT-aB)*pf(u)),i]);const lim=.74-.13*Math.pow(vn(i*.5+3,902),1.6)+(.04*Math.sin(i*1.7));bot.push([xc+u*hw*sc,Y(aB+(aT-aB)*Math.max(pf(u)*.0+lim,0))])}}
+            if(top2.length>2){ctx.beginPath();top2.forEach((q,j)=>j?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));for(let j=bot.length-1;j>=0;j--){ctx.lineTo(bot[j][0],Math.max(bot[j][1],top2[j][1]+1))}ctx.closePath();ctx.fillStyle=dk?'rgba(206,216,240,.97)':'rgba(253,254,255,.98)';ctx.fill();
+              ctx.fillStyle='rgba(60,70,130,.18)';ctx.beginPath();top2.forEach((q,j)=>{if(q[0]>xc){j?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])}});for(let j=bot.length-1;j>=0;j--){if(bot[j][0]>xc)ctx.lineTo(bot[j][0],Math.max(bot[j][1],top2[j][1]+1))}ctx.closePath();ctx.fill()}
+            ctx.restore();
+            ctx.beginPath();pts.forEach((q,j)=>j?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1;ctx.stroke()}}}
+      ctx.beginPath();let pen=false;ys.forEach((y,i)=>{const vis=k===0||y<YS[k-1][i]-.5;if(vis){pen?ctx.lineTo(xs[i],y):ctx.moveTo(xs[i],y);pen=true}else pen=false});ctx.strokeStyle=dk?`rgba(170,210,200,${.2*(1-Math.min(1,dc/110))})`:`rgba(255,250,225,${.5*(1-Math.min(1,dc/110)*.7)})`;ctx.lineWidth=1.1;ctx.stroke()}
+  }
+  const pk=view.sky?[]:[...view.P].sort((a,b)=>b.d-a.d);
+  for(const p of pk){
+    if(p.on)continue;
+    const xc=W/2+sd(p.b-view.hd)*sc;
+    if(xc+p.w*1.4*sc<0||xc-p.w*1.4*sc>W)continue;
+    const sdd=hash(p.n),rL=.8+.5*(sdd%97)/97,rR=.8+.5*((sdd>>7)%97)/97,ex=1.05+.5*((sdd>>3)%50)/50;
+    const wL=p.w*rL,wR=p.w*rR,amp=(p.a-p.a0)*.16+.04,dd=Math.min(1,p.d/110);
+    const pts=[];const n=Math.max(40,Math.min(140,Math.round(p.w*sc*2/3)));
+    for(let k=0;k<=n;k++){const u=-1+2*k/n,dl=u<0?u*wL:u*wR,t=Math.abs(u);
+      const base=p.a0+(p.a-p.a0)*(1-t)**ex;
+      const nz=(vn(dl*5/p.w+11,sdd)-.5)*1.1+(vn(dl*14/p.w+3,sdd+1)-.5)*.5+(vn(dl*38/p.w,sdd+2)-.5)*.22;
+      pts.push([xc+dl*sc,Y(base+nz*amp*4*t*(1-t)*(1+(1-dd)*.6))])}
+    ctx.save();
+    ctx.beginPath();ctx.moveTo(pts[0][0],H);for(const q of pts)ctx.lineTo(q[0],q[1]);ctx.lineTo(pts[n][0],H);ctx.closePath();
+    const top=Y(p.a),mix=(c,t)=>c.map((v,i)=>Math.round(v+(hz[i]-v)*t));
+    const c0=dk?[8,38,22]:[16,72,36],c1=dk?[34,70,60]:[92,134,92],c2=dk?[62,88,128]:[150,184,208],tt=Math.min(1,p.d/90);
+    const body=tt<.4?c0.map((c,i)=>Math.round(c+(c1[i]-c)*tt/.4)):c1.map((c,i)=>Math.round(c+(c2[i]-c)*Math.pow((tt-.4)/.6,.8)));
+    const lit=body.map(v=>Math.min(255,Math.round(v*1.35+(dk?10:22)))),fogT=Math.min(.9,.05+dd*.85);
+    const g=ctx.createLinearGradient(0,top,0,y0+30);
+    g.addColorStop(0,`rgb(${mix(lit,fogT*.45)})`);g.addColorStop(.55,`rgb(${mix(body,fogT*.8)})`);g.addColorStop(1,`rgb(${mix(body,Math.min(1,fogT*1.1+.04))})`);
+    ctx.fillStyle=g;ctx.fill();ctx.clip();
+    if(p.d<30){const cnt=Math.round(420*(1-p.d/30)*Math.min(1.5,p.w*sc/200+.3));let rs=sdd;
+      for(let k=0;k<cnt;k++){rs=(Math.imul(rs,1103515245)+12345)>>>0;const u=-1+2*((rs>>8)%1000)/1000,idx=Math.max(0,Math.min(n,Math.round((u+1)/2*n))),q=pts[idx];rs=(Math.imul(rs,1103515245)+12345)>>>0;
+        const yy=q[1]+((rs>>8)%1000)/1000*(y0-q[1])*.9,sz=2+3*(1-p.d/30)*((yy-q[1])/(y0-q[1]+1)+.3);
+        ctx.fillStyle=`rgba(${(rs&1)?'4,30,14':'150,200,110'},${(rs&1)?.22:.08})`;ctx.beginPath();ctx.moveTo(q[0]+(((rs>>4)%100)/100-.5)*(y0-q[1])*.8,yy-sz*1.6);ctx.lineTo(q[0]+(((rs>>4)%100)/100-.5)*(y0-q[1])*.8+sz*.7,yy);ctx.lineTo(q[0]+(((rs>>4)%100)/100-.5)*(y0-q[1])*.8-sz*.7,yy);ctx.fill()}}
+    // snow
+    if(p.h>snowH){const sa=elev(p.d,view.alt+1.6,snowH),sy=Y(sa);
+      ctx.beginPath();ctx.moveTo(pts[0][0],top-8);for(let k=0;k<=n;k++){const q=pts[k];ctx.lineTo(q[0],Math.max(q[1],sy+(vn(q[0]*.05,sdd+5)-.5)*(p.h-snowH)*.012*sc*vx*.5+(q[1]<sy?0:0)))}
+      for(let k=n;k>=0;k--)ctx.lineTo(pts[k][0],top-8);ctx.closePath();
+      ctx.fillStyle=`rgba(${dk?'190,205,235':'250,252,255'},${.88*(1-dd*.5)})`;
+      ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(const q of pts)ctx.lineTo(q[0],q[1]);
+      for(let k=n;k>=0;k--){const q=pts[k];ctx.lineTo(q[0],Math.max(q[1],sy+(vn(q[0]*.07,sdd+5)-.5)*14*Math.min(1,sc/8)))}
+      ctx.closePath();ctx.fill()}
+    // shadow side (right of summit) & lit side
+    const sh=ctx.createLinearGradient(xc-wL*sc*.2,0,xc+wR*sc,0);
+    sh.addColorStop(0,'rgba(255,240,200,'+(dk?.04:.14*(1-dd))+')');sh.addColorStop(.35,'rgba(0,0,0,0)');sh.addColorStop(1,`rgba(10,30,20,${(dk?.35:.28)*(1-dd*.6)})`);
+    ctx.fillStyle=sh;ctx.fillRect(xc-wL*sc,top-4,(wL+wR)*sc,H);
+    // gullies & forest texture
+    if(p.d<70){ctx.lineWidth=1;const m=Math.round(8+10*(1-dd));
+      for(let k=0;k<m;k++){const u=-.9+1.8*((k*.618+((sdd>>k)&3)*.05)%1),idx=Math.max(0,Math.min(n,Math.round((u+1)/2*n))),q=pts[idx],len=(y0-q[1])*(.35+.5*vn(k*3.1,sdd));
+        ctx.strokeStyle=`rgba(5,25,15,${.16*(1-dd)})`;ctx.beginPath();ctx.moveTo(q[0],q[1]+1);
+        ctx.quadraticCurveTo(q[0]+(u>0?1:-1)*len*.18+(vn(k,sdd)-.5)*8,q[1]+len*.5,q[0]+(u>0?1:-1)*len*.3,q[1]+len);ctx.stroke();
+        ctx.strokeStyle=`rgba(230,255,200,${.07*(1-dd)})`;ctx.beginPath();ctx.moveTo(q[0]+2,q[1]+1);ctx.lineTo(q[0]+2+(u>0?1:-1)*len*.22,q[1]+len*.8);ctx.stroke()}}
+    ctx.restore();
+    // ridge rim light
+    ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(const q of pts)ctx.lineTo(q[0],q[1]);
+    ctx.strokeStyle=dk?`rgba(170,210,200,${.22*(1-dd)})`:`rgba(255,250,225,${.5*(1-dd*.6)})`;ctx.lineWidth=1.2;ctx.stroke();
+  }
+  // horizon haze
+  const dip=-deg(Math.acos(R/(R+Math.max(view.alt,0)/1000)))-0.15;
+  const gy=Y(Math.min(-0.15,dip));
+  const hg=ctx.createLinearGradient(0,gy-H*.18,0,gy);hg.addColorStop(0,`rgba(${hz},0)`);hg.addColorStop(1,`rgba(${hz},.55)`);
+  ctx.fillStyle=hg;ctx.fillRect(0,gy-H*.18,W,H*.18);
+  // foreground: farmland, houses, trees
+  const fh=H-30-gy,ur=Math.max(0,Math.min(1,1-view.alt/700)),off=view.hd*sc;
+  const h2=(a,b)=>{let h=Math.imul((a*73856093)^(b*19349663),2654435761)>>>0;h^=h>>>15;return (Math.imul(h,2246822519)>>>0)/4294967296};
+  const gg=ctx.createLinearGradient(0,gy,0,H);gg.addColorStop(0,col(3));gg.addColorStop(1,dk?'#0b1a10':'#3f5a2a');
+  ctx.fillStyle=gg;ctx.fillRect(0,gy,W,H-gy);
+  const tl=1-ur*.65,tr2=ctx.createLinearGradient(0,gy-4,0,gy+60);tr2.addColorStop(0,dk?'#0a1c12':'#1a4a2b');tr2.addColorStop(1,dk?'#06100a':'#0f3320');
+  ctx.fillStyle=tr2;ctx.beginPath();ctx.moveTo(0,H);
+  const stp=5,az0=view.hd-view.fov/2;
+  for(let x=0;x<=W+stp;x+=stp){const az=az0+x/sc,hh=(6+9*(vn(az*3.1,77)+.6*vn(az*9,78))+((x/stp)%2?5:0))*tl;ctx.lineTo(x,gy+4-hh)}
+  ctx.lineTo(W+stp,gy+8);ctx.lineTo(0,gy+8);ctx.closePath();ctx.fill();
+  if(ur<=.05||fh<=24){ctx.fillRect(0,gy+4,W,H-gy)}
+  if(ur>.05&&fh>24){
+    const rows=6,yy=t=>gy+fh*Math.pow(t,1.55);
+    const pl=dk?['#2a4426','#3c4a28','#4f4a2c','#25401f','#524f34','#30422a','#483a24','#2f4a3a']:['#7fa84a','#a9b85a','#c9b46a','#6f9a44','#d8cf8a','#8aa05a','#b58f55','#5f9a6a'];
+    for(let r=0;r<rows;r++){
+      const ya=yy(r/rows),yb=yy((r+1)/rows)+1,cw=16+r*r*9;
+      for(let k=Math.floor(off/cw)-1;k<=Math.floor((off+W)/cw)+1;k++){
+        const x=k*cw-off,u=h2(k,r),pi=Math.floor(u*pl.length);
+        const road=h2(k,r+50)<.07*r;
+        ctx.fillStyle=road?(dk?'#3a3d46':'#9a9a96'):pl[pi];ctx.fillRect(x,ya,cw+1,yb-ya);
+        if(!road&&r>=2){ctx.strokeStyle=dk?'rgba(0,0,0,.25)':'rgba(40,70,20,.18)';ctx.lineWidth=1;const n=r+1;for(let q=1;q<n;q++){const yq=ya+(yb-ya)*q/n;ctx.beginPath();ctx.moveTo(x,yq);ctx.lineTo(x+cw,yq);ctx.stroke()}}
+        if(u>.93&&r>=1){ctx.fillStyle=dk?'#12301f':'#4a82a8';ctx.fillRect(x+cw*.15,ya+(yb-ya)*.3,cw*.7,(yb-ya)*.4)}
+      }
+      ctx.fillStyle=dk?'rgba(0,0,0,.28)':'rgba(30,60,20,.25)';ctx.fillRect(0,ya,W,1);
+      // houses & trees
+      if(r<=4){
+        const sz=3.5+r*4,st=Math.round(sz*3.7);
+        const sh=(c,t)=>c.replace(/#(..)(..)(..)/,(m,a,b,d)=>'#'+[a,b,d].map(v=>Math.max(0,Math.min(255,Math.round(parseInt(v,16)*t))).toString(16).padStart(2,'0')).join(''));
+        const WL=dk?['#7b8296','#8a8372','#6d7b8c','#827c70','#7a8088','#8d8a82']:['#f4f0e6','#eadfca','#e1e5e8','#dbcbb2','#f1ebdd','#cdd7dc','#f7f4ee'];
+        const RF=dk?['#232c3a','#352623','#1f2e33','#3b2e26','#26352f','#2d333a']:['#46535f','#6a4338','#34444a','#7a5240','#44655a','#5c646d'];
+        for(let k=Math.floor(off/st)-1;k<=Math.floor((off+W)/st)+1;k++){
+          const nzv=vn(k*st*.004+r*9,31)*.7+vn(k*st*.0012,32)*.5;
+          if(nzv<.62-ur*.12||h2(k,r+9)>.84)continue;
+          const x=k*st-off+(h2(k,r+3)-.5)*st*.4,y=ya+(yb-ya)*(.55+.4*h2(k,r+4)),u=h2(k,r+11),ty=u<.5?0:u<.74?1:u<.84?2:u<.92?3:4;
+          const wall=WL[Math.floor(h2(k,r+12)*WL.length)],roof=RF[Math.floor(h2(k,r+13)*RF.length)],dt=sz>=8;
+          let w,h,d,rh=0;
+          if(ty===0){w=sz*1.55;h=sz*1.5;d=sz*.75;rh=sz*.62}else if(ty===1){w=sz*2.05;h=sz*.85;d=sz*.65;rh=sz*.42}else if(ty===2){w=sz*1.7;h=sz*2.5;d=sz*.7}else if(ty===3){w=sz*2.6;h=sz*1.05;d=sz*1.1;rh=sz*.3}else{w=sz*2.1;h=sz*1.05;d=sz*.7}
+          const L=x-w/2,Rr=x+w/2,T=y-h,sk=d*.35;
+          ctx.fillStyle=dk?'rgba(0,0,0,.35)':'rgba(30,40,20,.22)';ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(Rr,y);ctx.lineTo(Rr+d,y-sk);ctx.lineTo(Rr+d+sz*.5,y-sk+sz*.12);ctx.lineTo(L+sz*.3,y+sz*.12);ctx.fill();
+          // side wall (shade)
+          ctx.fillStyle=sh(wall,.74);ctx.beginPath();ctx.moveTo(Rr,T);ctx.lineTo(Rr+d,T-sk);ctx.lineTo(Rr+d,y-sk);ctx.lineTo(Rr,y);ctx.fill();
+          // front wall
+          ctx.fillStyle=ty===3?(dk?'#6a7580':'#c9d0d4'):ty===4?sh(wall,.97):wall;ctx.fillRect(L,T,w,h);
+          if(dt&&ty===3){ctx.strokeStyle='rgba(0,0,0,.12)';ctx.lineWidth=1;for(let q=1;q<w/(sz*.22);q++){ctx.beginPath();ctx.moveTo(L+q*sz*.22,T);ctx.lineTo(L+q*sz*.22,y);ctx.stroke()}ctx.fillStyle=dk?'#2a3038':'#7b858c';ctx.fillRect(x-w*.18,y-h*.62,w*.36,h*.62)}
+          if(dt&&ty===2){ctx.fillStyle=sh(wall,.88);for(let f=1;f<3;f++)ctx.fillRect(L,T+h*f/3-sz*.05,w,sz*.09)}
+          // roof
+          if(ty===0){ // gable
+            ctx.fillStyle=sh(roof,.8);ctx.beginPath();ctx.moveTo(x,T-rh);ctx.lineTo(x+d,T-rh-sk);ctx.lineTo(Rr+d,T-sk);ctx.lineTo(Rr,T);ctx.fill();
+            if(dt&&h2(k,r+14)>.72){ctx.fillStyle=dk?'#1b2a4a':'#2b4470';ctx.beginPath();ctx.moveTo(x+sz*.12,T-rh*.8);ctx.lineTo(x+d*.85,T-rh*.8-sk*.85);ctx.lineTo(Rr+d*.85-sz*.1,T-sk*.85-sz*.08);ctx.lineTo(Rr-sz*.1,T-sz*.08);ctx.fill()}
+            ctx.fillStyle=wall;ctx.beginPath();ctx.moveTo(L,T);ctx.lineTo(x,T-rh);ctx.lineTo(Rr,T);ctx.fill();
+            ctx.fillStyle=roof;ctx.beginPath();ctx.moveTo(L-sz*.12,T+sz*.02);ctx.lineTo(x,T-rh-sz*.06);ctx.lineTo(Rr+sz*.12,T+sz*.02);ctx.lineTo(Rr+sz*.12,T-sz*.07);ctx.lineTo(x,T-rh-sz*.14);ctx.lineTo(L-sz*.12,T-sz*.07);ctx.fill()}
+          else if(ty===1){ // hip
+            ctx.fillStyle=roof;ctx.beginPath();ctx.moveTo(L-sz*.15,T+sz*.04);ctx.lineTo(L+w*.22,T-rh);ctx.lineTo(Rr-w*.22,T-rh);ctx.lineTo(Rr+sz*.15,T+sz*.04);ctx.fill();
+            ctx.fillStyle=sh(roof,.72);ctx.beginPath();ctx.moveTo(Rr-w*.22,T-rh);ctx.lineTo(Rr-w*.22+d*.7,T-rh-sk*.7);ctx.lineTo(Rr+d,T-sk);ctx.lineTo(Rr+sz*.15,T+sz*.04);ctx.fill()}
+          else if(ty===3){ctx.fillStyle=dk?'#4a525a':'#9aa4ab';ctx.beginPath();ctx.moveTo(L,T);ctx.lineTo(x,T-rh);ctx.lineTo(Rr,T);ctx.fill();ctx.fillStyle=dk?'#39414a':'#7f8a92';ctx.beginPath();ctx.moveTo(x,T-rh);ctx.lineTo(x+d,T-rh-sk);ctx.lineTo(Rr+d,T-sk);ctx.lineTo(Rr,T);ctx.fill()}
+          else{ctx.fillStyle=dk?'#4b525c':'#b9bec2';ctx.beginPath();ctx.moveTo(L,T);ctx.lineTo(Rr,T);ctx.lineTo(Rr+d,T-sk);ctx.lineTo(L+d,T-sk);ctx.fill();ctx.fillStyle=dk?'#2d333b':'#8a9096';ctx.fillRect(L,T-sz*.1,w,sz*.1)}
+          // windows & doors
+          if(dt){const gl=dk?(h2(k,r+15)>.4?'#f0cd72':'#232b38'):'#6d8aa3',fr=dk?'#10141c':'#f4f4f2';
+            const win=(wx,wy,ww,wh)=>{ctx.fillStyle=fr;ctx.fillRect(wx-sz*.04,wy-sz*.04,ww+sz*.08,wh+sz*.08);ctx.fillStyle=gl;ctx.fillRect(wx,wy,ww,wh);if(!dk){ctx.fillStyle='rgba(255,255,255,.28)';ctx.fillRect(wx,wy,ww*.45,wh*.5)}};
+            if(ty===0){const ww=w*.2,wh=h*.2;win(L+w*.14,T+h*.12,ww,wh);win(Rr-w*.14-ww,T+h*.12,ww,wh);win(Rr-w*.14-ww,y-h*.42,ww,wh*1.1);win(L+w*.4,y-h*.42,ww*.9,wh*1.1);ctx.fillStyle=dk?'#2b2018':'#6b4a33';ctx.fillRect(L+w*.12,y-h*.4,w*.16,h*.4)}
+            else if(ty===1){const ww=w*.2,wh=h*.38;win(L+w*.1,y-h*.7,ww,wh);win(x-ww*.2,y-h*.7,ww*1.3,wh);ctx.fillStyle=dk?'#2b2018':'#6b4a33';ctx.fillRect(Rr-w*.24,y-h*.72,w*.14,h*.72)}
+            else if(ty===2){const ww=w*.2,wh=h*.11;for(let f=0;f<3;f++)for(let c=0;c<3;c++)win(L+w*(.12+c*.3),T+h*(f/3)+h*.08,ww,wh);ctx.fillStyle=dk?'#1c222a':'#7a8186';ctx.fillRect(x-w*.1,y-h*.14,w*.2,h*.14)}
+            else if(ty===4){ctx.fillStyle=gl;ctx.fillRect(L+w*.08,y-h*.62,w*.84,h*.5);ctx.fillStyle=['#d9381e','#1663c7','#e3a21a','#2c8a4f'][Math.floor(h2(k,r+16)*4)];ctx.fillRect(L,T+h*.05,w,h*.2)}}
+          // fence / hedge & car
+          if(dt&&ty<2){ctx.fillStyle=dk?'#12301c':'#3d7a3c';ctx.fillRect(L-sz*.2,y-sz*.2,w+sz*.5,sz*.22);if(h2(k,r+17)>.5){const cx2=Rr+d+sz*.2,cc=['#d8d8d8','#2c3a4c','#b83a30','#f0f0f0','#4a6a50'][Math.floor(h2(k,r+18)*5)];ctx.fillStyle=cc;ctx.fillRect(cx2,y-sz*.38,sz*.95,sz*.3);ctx.fillStyle=dk?'#222a33':'#2a3b4a';ctx.fillRect(cx2+sz*.2,y-sz*.55,sz*.5,sz*.2)}}
+          if(h2(k,r+7)>.45){const tr=sz*(.9+.5*h2(k,r+8)),tx=L-sz*.35;ctx.fillStyle=dk?'#0f2a18':'#2f6a34';ctx.beginPath();ctx.ellipse(tx,y-tr*.6,tr*.55,tr*.75,0,0,7);ctx.fill();ctx.fillStyle=dk?'#173a22':'#4a9048';ctx.beginPath();ctx.ellipse(tx-tr*.15,y-tr*.8,tr*.3,tr*.4,0,0,7);ctx.fill()}
+        }
+      }
+    }
+    // utility poles with wires
+    const ps=Math.round(W*.28);let prev=null;
+    for(let k=Math.floor(off/ps)-1;k<=Math.floor((off+W)/ps)+1;k++){const x=k*ps-off+(h2(k,90)-.5)*40,yb=yy(.78),ht=fh*.38;
+      ctx.strokeStyle=dk?'#05080c':'#2a2a2a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,yb);ctx.lineTo(x,yb-ht);ctx.moveTo(x-8,yb-ht+4);ctx.lineTo(x+8,yb-ht+4);ctx.stroke();
+      if(prev){ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(prev,yb-ht+4);ctx.quadraticCurveTo((prev+x)/2,yb-ht+4+ht*.18,x,yb-ht+4);ctx.stroke()}prev=x}
+    // distance haze over farmland
+    const fg=ctx.createLinearGradient(0,gy,0,gy+fh*.55);fg.addColorStop(0,`rgba(${hz},.4)`);fg.addColorStop(1,`rgba(${hz},0)`);ctx.fillStyle=fg;ctx.fillRect(0,gy,W,fh*.55);
+  }
+  const mul=(c)=>{ctx.globalCompositeOperation='multiply';ctx.fillStyle=`rgb(${c})`;ctx.fillRect(0,0,W,H-30);ctx.globalCompositeOperation='source-over'};
+  if(env.warm>.02)mul(`255,${Math.round(255-70*env.warm)},${Math.round(255-130*env.warm)}`);
+  if(!dk){if(env.wx==='rain')mul('188,196,208');else if(env.wx==='cloud')mul('222,226,232');else if(env.wx==='fog')mul('236,239,241')}
+  if(env.wx==='rain'){ctx.strokeStyle=dk?'rgba(170,185,220,.28)':'rgba(215,225,238,.4)';ctx.lineWidth=1;ctx.beginPath();let rs=777;const lc=()=>(rs=(Math.imul(rs,1103515245)+12345)>>>0);for(let q=0;q<Math.round(W/4);q++){const x=lc()%1000/1000*W,y=lc()%1000/1000*(H-30);ctx.moveTo(x,y);ctx.lineTo(x-3,y+13)}ctx.stroke()}
+  return {ctx,W,H,sc,Y,dk};
+}
+
+function drawPano(){
+  const cv=$('pano');
+  const r=drawScene(cv,{fov:S.fov,hd:S.hd,P,alt:S.alt,pitch:S.cmp?S.pitch:0,sky:S.sky,env:S.env},{y0:0.6,top:100});if(!r)return;
+  const {ctx,W,H,sc,Y}=r;
+  // compass scale
+  ctx.fillStyle='rgba(10,14,26,.55)';ctx.fillRect(0,H-30,W,30);
+  ctx.strokeStyle='#fff';ctx.fillStyle='#fff';ctx.font='12px "Zen Kaku Gothic New",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  const step=S.fov>90?10:5;
+  for(let a=Math.ceil((S.hd-S.fov/2)/step)*step;a<=S.hd+S.fov/2;a+=step){
+    const x=W/2+(a-S.hd)*sc,m=norm(a);const lab=m%45===0;
+    ctx.beginPath();ctx.moveTo(x,H-30);ctx.lineTo(x,H-30+(lab?10:5));ctx.lineWidth=1;ctx.stroke();
+    if(lab||m%(step*3)===0)ctx.fillText(m%22.5===0?dir16(m):m+'°',x,H-12);
+  }
+  // labels
+  const inView=P.filter(p=>!p.on&&Math.abs(sd(p.b-S.hd))<=S.fov/2+0.5);
+  let foc=null,best=1e9;
+  for(const p of inView){if(!p.vis)continue;const e=Math.abs(sd(p.b-S.hd));const lim=Math.max(1.2,Math.min(p.w*0.6,5));if(e<lim&&e<best){best=e;foc=p}}
+  const ridgeY=x=>{const az=S.hd+(x-W/2)/sc;return S.sky?Y(skyAng(S.sky,S.sky.B-1,az)):H};
+  const cand=inView.filter(p=>p.vis).sort((a,b)=>b.h-a.h).slice(0,45);
+  ctx.font='bold 13px "Zen Kaku Gothic New",sans-serif';
+  const placed=[];
+  for(const p of cand){
+    const x=W/2+sd(p.b-S.hd)*sc,txt=p.n+' '+(p.d<10?p.d.toFixed(1):Math.round(p.d))+'km',tw=ctx.measureText(txt).width+12;
+    let rm=Y(p.a);for(let xx=x-tw/2;xx<=x+tw/2;xx+=6){const r=ridgeY(Math.max(0,Math.min(W,xx)));if(r<rm)rm=r}
+    let ly=rm-18,ok=false;
+    for(let t=0;t<10&&ly>=50;t++,ly-=24){const bx=x-tw/2,by=ly-10;if(!placed.some(q=>bx<q[0]+q[2]+3&&bx+tw>q[0]-3&&by<q[1]+q[3]+2&&by+21>q[1]-2)){ok=true;break}}
+    if(!ok)continue;
+    placed.push([x-tw/2,ly-10,tw,21]);p._x=x;p._ly=ly;p._tw=tw;p._txt=txt;p._show=true}
+  for(const p of cand){
+    if(!p._show)continue;p._show=false;
+    const x=p._x,ly=p._ly,top=Y(p.a),hl=p===foc;
+    ctx.strokeStyle=hl?'#d9381e':'rgba(255,255,255,.85)';ctx.lineWidth=hl?2:1;
+    ctx.beginPath();ctx.moveTo(x,ly+11);ctx.lineTo(x,top-3);ctx.stroke();
+    const fj=p.n==='富士山';ctx.fillStyle=hl?'#d9381e':fj?'#2f3a8f':'rgba(10,14,26,.74)';
+    ctx.beginPath();ctx.roundRect(x-p._tw/2,ly-10,p._tw,21,5);ctx.fill();if(fj){ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke()}
+    ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p._txt,x,ly+1)}
+  // stations
+  if(S.showSt){
+    ctx.font='bold 12px "Zen Kaku Gothic New",sans-serif';
+    const srow=[];
+    for(const s of T){
+      const e=sd(s.b-S.hd);if(Math.abs(e)>S.fov/2)continue;
+      const x=W/2+e*sc,y=Y(s.a);
+      ctx.strokeStyle='#5aa2ff';ctx.fillStyle='#5aa2ff';ctx.lineWidth=2;
+      let yTop=y-22;
+      if(TWR[s.n]&&s.d<8){const ht=(+s.h||0)+(+s.ant||0),gh=TWR[s.n].base,yb=Y(s.a-deg((ht-gh)/(s.d*1000))),yt=Y(s.a-deg((ht-gh-TWR[s.n].h)/(s.d*1000))),hh=Math.max(yb-yt,34);drawTower(ctx,x,yb,yb-hh,dark());yTop=yb-hh-4}
+      else if(TWG[s.n]){const [kd,th]=TWG[s.n],ht=(+s.h||0)+(+s.ant||0),yb=Y(s.a-deg((th-1)/(s.d*1000))),yt=Y(s.a+deg(1/(s.d*1000))),hh=Math.max(yb-yt,22);drawLattice(ctx,x,yb,yb-hh,kd,dark());yTop=yb-hh-4}
+      else{ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-18);ctx.moveTo(x-6,y);ctx.lineTo(x,y-18);ctx.lineTo(x+6,y);ctx.stroke();
+      ctx.beginPath();ctx.arc(x,y-20,3,0,7);ctx.fill()}
+      const txt=s.n+' '+s.d.toFixed(0)+'km'+(s.e==null?'':' '+s.e.toFixed(0)+'dBμ'),tw=ctx.measureText(txt).width+10;
+      const sub=spec(s);ctx.font='11px "Zen Kaku Gothic New",sans-serif';const sw=ctx.measureText(sub).width+10;ctx.font='bold 12px "Zen Kaku Gothic New",sans-serif';
+      const bw=Math.max(tw,sw);
+      let r=0;while(srow[r]!==undefined&&srow[r]>x-bw/2-4)r++;srow[r]=x+bw/2;if(r>1)continue;
+      const pb=H-38-r*38,pt=pb-33,ly=pt+11;
+      ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(x,Math.min(y-22,yTop));ctx.lineTo(x,pt);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle=ecol(s.e);ctx.beginPath();ctx.roundRect(x-bw/2,pt,bw,33,5);ctx.fill();
+      ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(txt,x,ly);
+      ctx.font='11px "Zen Kaku Gothic New",sans-serif';ctx.fillText(sub,x,ly+16);ctx.font='bold 12px "Zen Kaku Gothic New",sans-serif';
+    }
+  }
+  // center mark
+  ctx.strokeStyle='#d9381e';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(W/2,40);ctx.lineTo(W/2,H-30);ctx.globalAlpha=.55;ctx.stroke();ctx.globalAlpha=1;
+  ctx.fillStyle='#d9381e';ctx.beginPath();ctx.moveTo(W/2-7,H-30);ctx.lineTo(W/2+7,H-30);ctx.lineTo(W/2,H-40);ctx.fill();
+  $('hdg').textContent=`${Math.round(norm(S.hd))}° ${dir16(S.hd)}${S.cmp?' ・コンパス':''}`;
+  const f=$('focus');
+  if(foc){f.innerHTML=`<b>${esc(foc.n)}</b>標高 ${foc.h.toLocaleString()} m ・ ${dir16(foc.b)} ${foc.b.toFixed(0)}° ・ 距離 ${foc.d.toFixed(1)} km ・ 仰角 ${foc.a.toFixed(2)}°`}
+  else f.innerHTML='中央の線の先に山はありません。左右にドラッグするか、端末を山へ向けてください。';f.classList.toggle('none',!foc);
+}
+
+/* ---------- radar ---------- */
+
+/* ---- relief map for radar (north-up, cached) ---- */
+let RM=null,RMk='';
+const GS={9:{x0:452,y0:197,w:1536,h:1536},10:{x0:906,y0:396,w:2048,h:2048},11:{x0:1814,y0:793,w:2816,h:3328}};
+function gsiLoad(z){const g=GS[z];if(g.st)return g.d||null;g.st=1;const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=g.w;c.height=g.h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);g.d=x.getImageData(0,0,g.w,g.h).data;RM=null;dirty=true}catch(e){g.err=1}};im.onerror=()=>{g.err=1};im.src='gsi'+z+'.jpg';return null}
+function gsiPick(lat,lon,rg){
+  const dla=rg/111.32,dlo=rg/(111.32*Math.cos(rad(lat))),res=z=>156543.03*Math.cos(rad(36.7))/2**z,px=rg*2000/640;
+  const tx=(l,z)=>(l+180)/360*2**z,ty=(l,z)=>(1-Math.log(Math.tan(rad(l))+1/Math.cos(rad(l)))/Math.PI)/2*2**z;
+  const z0=[9,10,11].find(z=>res(z)<=px*1.15)||11;for(const z of [11,10,9].filter(z=>z<=z0)){const g=GS[z];if(g.err)continue;
+    const xa=tx(lon-dlo,z),xb=tx(lon+dlo,z),ya=ty(lat+dla,z),yb=ty(lat-dla,z);
+    if(xa>=g.x0&&xb<=g.x0+g.w/256&&ya>=g.y0&&yb<=g.y0+g.h/256)return z}
+  return 0}
+function reliefMap(){
+  const mode=S.showMap,gz=mode==='relief'?0:gsiPick(S.lat,S.lon,S.range),gd=gz?gsiLoad(gz):null;
+  const k=[S.lat.toFixed(3),S.lon.toFixed(3),S.range,dark()?1:0,mode,gz,gd?1:0].join();if(RM&&RMk===k)return RM;
+  const M=640,rg=S.range,cl=Math.cos(rad(S.lat)),dk=dark(),h=new Float32Array(M*M),ok=new Uint8Array(M*M);
+  for(let j=0;j<M;j++)for(let i=0;i<M;i++){const e=((i+.5)/M*2-1)*rg,n=(1-(j+.5)/M*2)*rg;if(e*e+n*n>rg*rg*1.02)continue;
+    h[j*M+i]=demAt(S.lat+n/111.32,S.lon+e/(111.32*cl));ok[j*M+i]=1}
+  const cv=document.createElement('canvas');cv.width=cv.height=M;const x=cv.getContext('2d'),im=x.createImageData(M,M),px=rg*2/M*1000;
+  const ramp=[[0,[96,150,82]],[150,[132,172,96]],[400,[196,196,118]],[800,[176,146,96]],[1300,[150,120,92]],[1900,[200,190,180]],[2500,[248,248,248]]];
+  const col=v=>{let a=ramp[0],b=ramp[ramp.length-1];for(let q=1;q<ramp.length;q++)if(v<ramp[q][0]){a=ramp[q-1];b=ramp[q];break}const t=Math.max(0,Math.min(1,(v-a[0])/(b[0]-a[0]||1)));return a[1].map((c,q)=>c+(b[1][q]-c)*t)};
+  const useG=!!gd,gG=useG?GS[gz]:null,n2=2**(gz||0);
+  for(let j=1;j<M-1;j++)for(let i=1;i<M-1;i++){const p=j*M+i;if(!ok[p])continue;
+    const dzx=(h[p+1]-h[p-1])/(2*px),dzy=(h[p+M]-h[p-M])/(2*px);
+    const ex=2.2,nx=-dzx*ex,ny=dzy*ex,nz=1,l=Math.hypot(nx,ny,nz);
+    const lx=-.55,ly=.6,lz=.58,sh=Math.max(0,(nx*lx+ny*ly+nz*lz)/l);
+    let r,g,b;
+    if(useG){const e=((i+.5)/M*2-1)*rg,n=(1-(j+.5)/M*2)*rg,la=S.lat+n/111.32,lo=S.lon+e/(111.32*cl);
+      const X=Math.floor(((lo+180)/360*n2)*256)-gG.x0*256,Y=Math.floor(((1-Math.log(Math.tan(rad(la))+1/Math.cos(rad(la)))/Math.PI)/2*n2)*256)-gG.y0*256;
+      if(X>=0&&Y>=0&&X<gG.w&&Y<gG.h){const o=(Y*gG.w+X)*4;r=gd[o];g=gd[o+1];b=gd[o+2]}else{r=g=b=235}
+      const k=mode==='gsi'?.62+.7*sh:1;r*=k;g*=k;b*=k;if(dk){r*=.6;g*=.65;b*=.8}}
+    else{const k=.45+.75*sh;[r,g,b]=col(h[p]);r*=k;g*=k;b*=k;if(dk){r*=.55;g*=.6;b*=.75}}
+    const o=p*4;im.data[o]=Math.min(255,r);im.data[o+1]=Math.min(255,g);im.data[o+2]=Math.min(255,b);im.data[o+3]=255}
+  x.putImageData(im,0,0);RM=cv;RMk=k;return cv}
+function drawRadar(){
+  const cv=$('radar'),dpr=devicePixelRatio||1,W=cv.clientWidth;if(!W)return;
+  if(cv.width!==Math.round(W*dpr)){cv.width=cv.height=Math.round(W*dpr)}
+  const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,W);
+  const dk=dark(),c=W/2,rr=W/2-22,rg=S.range,ink=dk?'#e8ecf4':'#1a2131',mut=dk?'#56607a':'#c9c1b3';
+  const pt=(b,d)=>{const t=rad(b-S.hd);const r=d/rg*rr;return [c+r*Math.sin(t),c-r*Math.cos(t)]};
+  ctx.fillStyle=dk?'#141b2c':'#f4efe6';ctx.beginPath();ctx.arc(c,c,rr,0,7);ctx.fill();
+  if(S.showMap!=='none'&&DEM){const m=reliefMap();if(m){ctx.save();ctx.beginPath();ctx.arc(c,c,rr,0,7);ctx.clip();ctx.translate(c,c);ctx.rotate(-rad(S.hd));ctx.globalAlpha=dk?.75:.9;ctx.drawImage(m,-rr,-rr,2*rr,2*rr);ctx.restore()}}
+  ctx.fillStyle='rgba(217,56,30,.16)';ctx.beginPath();ctx.moveTo(c,c);ctx.arc(c,c,rr,rad(-90-S.fov/2),rad(-90+S.fov/2));ctx.closePath();ctx.fill();
+  ctx.strokeStyle=mut;ctx.lineWidth=1;ctx.fillStyle=dk?'#9aa5bb':'#5a6478';ctx.font='11px "Zen Kaku Gothic New",sans-serif';ctx.textAlign='left';
+  for(let i=1;i<=4;i++){ctx.beginPath();ctx.arc(c,c,rr*i/4,0,7);ctx.stroke();{const t=Math.round(rg*i/4)+'km';ctx.lineWidth=3;ctx.strokeStyle=dk?'rgba(14,19,32,.85)':'rgba(255,255,255,.9)';ctx.strokeText(t,c+3,c-rr*i/4+12);ctx.fillStyle=dk?'#c6cfe0':'#33405a';ctx.fillText(t,c+3,c-rr*i/4+12);ctx.lineWidth=1}}
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 13px "Zen Kaku Gothic New",sans-serif';
+  for(const [a,l] of [[0,'北'],[90,'東'],[180,'南'],[270,'西']]){const [x,y]=pt(a,rg*1.09);ctx.fillStyle=a===0?'#d9381e':ink;ctx.fillText(l,x,y)}
+  ctx.font='11px "Zen Kaku Gothic New",sans-serif';
+  const items=[];
+  for(const p of P){if(p.d>rg||p.on)continue;const [x,y]=pt(p.b,p.d);items.push({k:'p',x,y,t:p.n.replace(/\(.+\)/,''),pri:p.h/100+(p.vis?5:0),on:p.vis})}
+  if(S.showSt)for(const s of T){if(s.d>rg)continue;const [x,y]=pt(s.b,s.d);const ok=s.eJ==null?false:s.eJ>=70;items.push({k:'s',x,y,t:s.n+(s.e==null?'':' '+Math.round(s.e)),pri:12-s.d/rg*8+(ok?3:0),on:s.e==null?s.los:s.e>=40,e:s.e})}
+  const stCol=ecol;
+  for(const it of items){ctx.beginPath();
+    if(it.k==='p'){ctx.fillStyle=it.on?(dk?'#7fd3a2':'#1f6b3a'):mut;ctx.moveTo(it.x,it.y-6);ctx.lineTo(it.x+5.5,it.y+4);ctx.lineTo(it.x-5.5,it.y+4);ctx.fill()}
+    else{ctx.fillStyle=stCol(it.e);ctx.fillRect(it.x-4.5,it.y-4.5,9,9);ctx.strokeStyle=dk?'#0e1320':'#fff';ctx.lineWidth=1;ctx.strokeRect(it.x-4.5,it.y-4.5,9,9)}}
+  ctx.font='bold 11px "Zen Kaku Gothic New",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  const boxes=[];
+  for(const it of items.sort((a,b)=>b.pri-a.pri)){
+    const w=ctx.measureText(it.t).width+4,h=13;
+    for(const dy of [-13,13,-24,24]){const bx=it.x-w/2,by=it.y+dy-h/2;
+      if(bx<0||bx+w>W||by<0||by+h>W)continue;
+      if(boxes.some(q=>bx<q[0]+q[2]&&bx+w>q[0]&&by<q[1]+q[3]&&by+h>q[1]))continue;
+      boxes.push([bx,by,w,h]);
+      ctx.fillStyle=dk?'rgba(14,19,32,.7)':'rgba(244,239,230,.8)';ctx.fillRect(bx,by,w,h);
+      ctx.fillStyle=it.k==='p'?(it.on?(dk?'#a6e6c0':'#1f6b3a'):mut):stCol(it.e);ctx.fillText(it.t,it.x,it.y+dy);break}}
+  ctx.fillStyle='#d9381e';ctx.beginPath();ctx.arc(c,c,5,0,7);ctx.fill();
+}
+
+function drawBg(){}
+const bgP=(()=>{const o={lat:36.559,lon:139.8985};return PEAKS.map(p=>{const d=dist(o,p),b=brg(o,p),a=elev(d,112,p.h);const q={...p,d,b,a,a0:elev(d,112,p.h*.35)};q.w=bumpW(q);return q})})();
+
+/* ---------- tables & info ---------- */
+function renderTables(){
+  $('thE').textContent='電界強度(概算・受信高'+S.rh+'m)・高い順';
+  $('tSt').tBodies[0].innerHTML=T.map(s=>{const [lb,cl]=lvl(s.eJ),w=s.e==null?0:Math.max(0,Math.min(100,(s.e-10)/70*100));return `<tr data-b="${s.b}"${s.los?'':' style="opacity:.55"'}><td><b>${esc(s.n)}</b>${s.ch?' '+esc(s.ch)+'ch':''}<small class="sp">${spec(s).split('・').map(t=>`<span style="white-space:nowrap">${esc(t)}</span>`).join(' ')}</small><small class="mm">${esc((s.memo||'').replace(/^出力[\d.]+W\/ERP[\d.]+W\/[HV]偏波\/?/,''))}</small></td><td>${dir16(s.b)}<small>${s.b.toFixed(1)}°</small></td><td>${s.d.toFixed(1)} km<small>${s.a.toFixed(2)}°</small></td><td><b style="color:${ecol(s.e)}">${s.e==null?'—':s.e.toFixed(0)+' dBμV/m'}</b><small><b style="color:${ecol(s.e)};font-weight:700">${lb}</b>・${s.los?'見通しあり':'山影の可能性 -'+s.loss.toFixed(0)+'dB'}</small>${s.vt==null?'':`<small>端子電圧 ${s.vt.toFixed(1)} dBμV</small>`}${S.showCalc&&s.fs!=null?`<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(42,125,58,.12);font-size:12px;line-height:1.55;color:var(--ink)"><b>計算根拠(dB)</b><br>自由空間 ${s.fs.toFixed(1)}<br>− 回折損失 ${s.loss.toFixed(1)}<br>${s.hc<0?'−':'+'} 大地反射補正 ${Math.abs(s.hc).toFixed(1)}（送信地上高 ${s.h1.toFixed(0)}m・受信高 ${S.rh}m）<br>${s.gn<0?'−':'+'} 利得−ケーブル損失 ${Math.abs(s.gn).toFixed(1)}${s.pl?`<br>− 送信アンテナ指向特性 ${s.pl.toFixed(1)}（水平 ${s.hl.toFixed(1)}・垂直 ${s.vl.toFixed(1)}／俯角 ${s.dep.toFixed(1)}°）`:''}<br>＝ <b>${s.e.toFixed(1)} dBμV/m</b><br>＋ 20log(λ/π) ${(20*Math.log10((300/s.fq)/Math.PI)).toFixed(1)}<br>− 整合損 6.0<br>＝ <b>端子電圧 ${s.vt.toFixed(1)} dBμV</b></div>`:''}<i class="bar"><i style="width:${w}%" class="${cl}"></i></i></td></tr>`}).join('');
+}
+function renderPos(){
+  const ns=T[0];
+  $('pos').innerHTML=`<dt>測位</dt><dd>${esc(S.src)}${S.acc?` (±${Math.round(S.acc)} m)`:''}</dd><dt>緯度・経度</dt><dd>${S.lat.toFixed(5)}, ${S.lon.toFixed(5)}</dd><dt>標高</dt><dd>${Math.round(S.alt)} m${DEM?' (地形 '+Math.round(S.gnd)+' m)':''}</dd>`+(ns?`<dt>電界強度が最も高い局</dt><dd>${esc(ns.n)} ・ ${ns.e==null?'—':ns.e.toFixed(0)+' dBμV/m'} ・ ${dir16(ns.b)} ${ns.b.toFixed(0)}° ・ ${ns.d.toFixed(1)} km</dd>`:'');
+  $('iLat').value=S.lat.toFixed(5);$('iLon').value=S.lon.toFixed(5);$('iAlt').value=Math.round(S.alt);
+}
+function msg(t,w){const m=$('msg');m.textContent=t;m.className='msg'+(w?' warn':'')}
+
+/* ---------- loop ---------- */
+function loop(){
+  try{
+    if(S.cmp){const e=sd(S.tgt-S.hd);if(Math.abs(e)>0.05){S.hd=norm(S.hd+e*0.25);dirty=true}}
+    if(dirty){dirty=false;try{drawPano()}catch(er){console.error(er)}try{drawRadar()}catch(er){console.error(er)}$('hdgR').value=Math.round(norm(S.hd))}
+  }catch(er){console.error(er)}
+  requestAnimationFrame(loop);
+}
+
+/* ---------- events ---------- */
+const fillPre=()=>{$('pre').innerHTML='<option value="">— 地点を選択 —</option><optgroup label="主な地点">'+PRESETS.map((p,i)=>`<option value="p${i}">${esc(p[0])}</option>`).join('')+'</optgroup><optgroup label="中継局の送信所(全'+ST.length+'局)">'+[...ST].map((x,i)=>[x,i]).sort((a,b)=>a[0].n.localeCompare(b[0].n,'ja')).map(([x,i])=>`<option value="s${i}">${esc(x.n)}${x.ch?' ('+esc(x.ch)+'ch)':''}</option>`).join('')+'</optgroup>'};
+fillPre();
+$('pre').onchange=e=>{const v=e.target.value;if(!v)return;stopGps();
+  if(v[0]==='p'){const p=PRESETS[+v.slice(1)];Object.assign(S,{lat:p[1],lon:p[2],alt:p[3],src:'手動('+p[0]+')',addr:null,acc:null})}
+  else{const x=ST[+v.slice(1)];Object.assign(S,{lat:+x.lat,lon:+x.lon,alt:(+x.h||0)+(+x.ant||0),src:'手動(送信所: '+x.n+')',addr:null,acc:null})}
+  compute()};
+/* ---- address search ---- */
+let ADR=null;
+const adN=t=>t.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[－−‐―]/g,'-').replace(/[\s　]+/g,'').replace(/[ヶケが]/g,'ケ').replace(/大字/g,'').replace(/栃木県/g,'');
+const KN='〇一二三四五六七八九十',n2k=n=>n<10?KN[n]:n<20?'十'+(n%10?KN[n%10]:''):KN[Math.floor(n/10)]+'十'+(n%10?KN[n%10]:'');
+async function adLoad(){if(ADR)return ADR;const r=await fetch('addr.json');if(!r.ok)throw new Error('住所データを読み込めませんでした');ADR=await r.json();return ADR}
+function adFind(q0){
+  const q=adN(q0);if(!q)return [];
+  let city=null,best=0;
+  for(const c in ADR){const sh=c.replace(/^.*郡/,'');for(const nm of [c,sh]){const k=adN(nm);if(q.includes(k)&&k.length>best){city=c;best=k.length;}}}
+  const pool=city?[city]:Object.keys(ADR);
+  let rest=q;if(city){for(const nm of [city,city.replace(/^.*郡/,'')]){rest=rest.replace(adN(nm),'')}}
+  rest=rest.replace(/^[-,、]+/,'');
+  if(!rest){if(!city)return [];const L=ADR[city];return [{city,town:'',lat:L.reduce((a,x)=>a+x[1],0)/L.length,lon:L.reduce((a,x)=>a+x[2],0)/L.length}]}
+  const base=(rest.match(/^[^\d-]+/)||[''])[0],dig=(rest.match(/\d+/)||[''])[0];
+  if(!base)return [];
+  const key=dig?base+n2k(+dig)+'丁目':base;
+  const all=[];for(const c of pool)for(const t of ADR[c])all.push({city:c,town:t[0],lat:t[1],lon:t[2],n:adN(t[0])});
+  let r=all.filter(x=>x.n===key);
+  if(!r.length)r=all.filter(x=>x.n===base);
+  if(!r.length)r=all.filter(x=>x.n.startsWith(base));
+  if(!r.length)r=all.filter(x=>x.n.includes(base));
+  return r.slice(0,12);
+}
+function adUse(c){
+  const la=c.lat,lo=c.lon,al=(typeof DEM!=='undefined'&&DEM)?demAt(la,lo):S.alt;
+  const lb=c.city+(c.town?' '+c.town:'')+(c.town?'':'(市町内の町丁目の平均位置)');
+  stopGps();Object.assign(S,{lat:la,lon:lo,alt:al,src:'住所('+lb+')',addr:lb,acc:null});compute();
+  $('adRes').textContent='「'+lb+'」の代表点を現在地にしました（町丁目の代表点のため、数百m程度の誤差があります）。';msg('住所から現在地を設定しました。')}
+async function adSearch(){
+  const q=$('iAd').value,box=$('adRes');box.textContent='検索中…';
+  try{await adLoad()}catch(e){box.textContent=String(e.message||e);return}
+  const r=adFind(q);
+  if(!r.length){box.textContent='該当する住所が見つかりません。市町名と町名（例: 宇都宮市 簗瀬町）で入力してください。栃木県外は対象外です。';return}
+  if(r.length===1){adUse(r[0]);return}
+  box.innerHTML='候補を選んでください：<div class="btns" style="margin-top:6px"></div>';
+  const w=box.querySelector('.btns');r.forEach(c=>{const b=document.createElement('button');b.textContent=c.city+' '+c.town;b.onclick=()=>adUse(c);w.appendChild(b)})}
+
+/* ---- profile ---- */
+let PF=null;
+function pfFill(){const sel=$('pfSel');if(!sel)return;const cur=PF||sel.value,L=TA.filter(s=>s.e!=null).slice();
+  sel.innerHTML=L.map(s=>`<option value="${esc(s.n)}">${esc(s.n)}（${s.d.toFixed(1)}km・${esc(lvl(s.eJ)[0])}）</option>`).join('');
+  const ok=L.find(s=>s.n===cur)||L[0];if(ok){sel.value=ok.n;PF=ok.n}drawProfile()}
+
+/* ---- 宇都宮タワー(八幡山): 赤本データの鉄塔高70m・東京タワー型の赤白塗り電波塔(展望室は地上30m) ---- */
+function drawTower(c,x,yb,yt,dk){
+  const h=yb-yt;if(h<3){return}
+  const wb=h*.17,mast=.78,wAt=t=>t<mast?wb*Math.pow(1-t/mast,1.5)+h*.012:h*.012*(1-(t-mast)/(1-mast)*.7);
+  const N=7,col=i=>i%2?'#f4f1ea':'#e5481f',al=dk?.9:1;c.save();c.globalAlpha=al;
+  // body: bands
+  for(let i=0;i<N;i++){const t0=i/N*mast,t1=(i+1)/N*mast,ya=yb-t0*h,yc=yb-t1*h,wa=wAt(t0),wc=wAt(t1);
+    c.fillStyle=col(i);c.beginPath();c.moveTo(x-wa,ya);c.lineTo(x-wc,yc);c.lineTo(x+wc,yc);c.lineTo(x+wa,ya);c.closePath();c.fill()}
+  // inner opening (lattice look)
+  if(h>24){c.fillStyle=dk?'rgba(20,30,50,.55)':'rgba(120,150,190,.55)';c.beginPath();const ya=yb-.02*h;c.moveTo(x-wAt(.02)*.55,ya);for(let t=.02;t<=mast*.92;t+=.02)c.lineTo(x-wAt(t)*.55,yb-t*h);for(let t=mast*.92;t>=.02;t-=.02)c.lineTo(x+wAt(t)*.55,yb-t*h);c.closePath();c.fill();
+    c.strokeStyle='rgba(60,60,60,.65)';c.lineWidth=Math.max(.6,h/90);const m=Math.round(h/9);for(let q=0;q<m;q++){const t0=q/m*mast*.92,t1=(q+1)/m*mast*.92;c.beginPath();c.moveTo(x-wAt(t0)*.55,yb-t0*h);c.lineTo(x+wAt(t1)*.55,yb-t1*h);c.moveTo(x+wAt(t0)*.55,yb-t0*h);c.lineTo(x-wAt(t1)*.55,yb-t1*h);c.stroke()}}
+  // legs outline
+  c.strokeStyle='#7a2a12';c.lineWidth=Math.max(.8,h/70);c.beginPath();for(let t=0;t<=mast;t+=.02)c[t?'lineTo':'moveTo'](x-wAt(t),yb-t*h);c.stroke();c.beginPath();for(let t=0;t<=mast;t+=.02)c[t?'lineTo':'moveTo'](x+wAt(t),yb-t*h);c.stroke();
+  // mast + top antenna
+  c.strokeStyle='#e5481f';c.lineWidth=Math.max(1,h*.02);c.beginPath();c.moveTo(x,yb-mast*h);c.lineTo(x,yt);c.stroke();
+  // observation deck (30m/89m)
+  const td=(TWR['宇都宮']?TWR['宇都宮'].deck/TWR['宇都宮'].h:30/70),yd=yb-td*h,wd=wAt(td)+h*.045,hd=Math.max(2,h*.06);
+  c.fillStyle='#f4f1ea';c.fillRect(x-wd,yd-hd,wd*2,hd);c.fillStyle='#e5481f';c.fillRect(x-wd,yd-hd,wd*2,hd*.4);c.strokeStyle='#555';c.lineWidth=.8;c.strokeRect(x-wd,yd-hd,wd*2,hd);
+  // upper small platform
+  const tu=.62,yu=yb-tu*h,wu=wAt(tu)+h*.022;c.fillStyle='#d9d4c8';c.fillRect(x-wu,yu-h*.025,wu*2,h*.025);
+  // aviation light
+  c.fillStyle='#ff2a2a';c.beginPath();c.arc(x,yt,Math.max(1.2,h*.025),0,7);c.fill();
+  // base footing
+  c.fillStyle='#6d6a62';c.fillRect(x-wb-h*.02,yb-h*.015,2*wb+h*.04,h*.015+1);
+  c.restore()}
+
+/* 一般局の鉄塔: 赤本の送信柱形式・鉄塔高さに基づく簡易図 (sq=四角鉄塔, tri=三角鉄塔, id=iD鉄塔, tm=TM型, ntt=NTT鉄塔, pz=パンザマスト, pole=鉄柱) */
+function drawLattice(c,x,yb,yt,kind,dk){
+  const h=yb-yt;if(h<2)return;c.save();
+  const steel=dk?'#9aa3b2':'#6f7782',light=dk?'#c9d0dc':'#aab2bf';
+  const mast=kind==='pz'||kind==='pole';
+  if(mast){const w0=Math.max(1.6,h*.07),w1=Math.max(.9,h*.03);c.fillStyle=steel;c.beginPath();c.moveTo(x-w0,yb);c.lineTo(x-w1,yt+h*.12);c.lineTo(x+w1,yt+h*.12);c.lineTo(x+w0,yb);c.closePath();c.fill();
+    c.fillStyle=light;c.fillRect(x-w0*.35,yt+h*.12,w0*.3,h*.88)}
+  else{
+    const wb=h*(kind==='tri'?.17:kind==='ntt'?.24:.2),wt=h*.045,top=.9,wAt=t=>wb+(wt-wb)*Math.min(1,t/top);
+    c.strokeStyle=steel;c.lineWidth=Math.max(.9,h/26);
+    c.beginPath();c.moveTo(x-wAt(0),yb);c.lineTo(x-wAt(top),yb-top*h);c.moveTo(x+wAt(0),yb);c.lineTo(x+wAt(top),yb-top*h);c.stroke();
+    if(h>10){const m=Math.max(3,Math.round(h/7));c.lineWidth=Math.max(.5,h/70);
+      for(let i=0;i<m;i++){const t0=i/m*top,t1=(i+1)/m*top;c.beginPath();c.moveTo(x-wAt(t0),yb-t0*h);c.lineTo(x+wAt(t1),yb-t1*h);c.moveTo(x+wAt(t0),yb-t0*h);c.lineTo(x-wAt(t1),yb-t1*h);c.moveTo(x-wAt(t1),yb-t1*h);c.lineTo(x+wAt(t1),yb-t1*h);c.stroke()}}
+    if(kind==='tri'){c.strokeStyle=light;c.lineWidth=Math.max(.5,h/90);c.beginPath();c.moveTo(x,yb);c.lineTo(x,yb-top*h);c.stroke()}
+    // top mast
+    c.strokeStyle=steel;c.lineWidth=Math.max(.9,h/30);c.beginPath();c.moveTo(x,yb-top*h);c.lineTo(x,yt);c.stroke()}
+  // TV antenna: stacked panels near top
+  const ay=yt+h*.04,aw=Math.max(2,h*.09),ah=Math.max(1.6,h*.08);c.fillStyle=dk?'#e8ecf4':'#d8dde6';c.strokeStyle='#454b55';c.lineWidth=.6;
+  for(let i=0;i<2;i++){c.fillRect(x-aw/2,ay+i*ah*1.15,aw,ah);c.strokeRect(x-aw/2,ay+i*ah*1.15,aw,ah)}
+  c.fillStyle='#ff4040';c.beginPath();c.arc(x,yt,Math.max(.9,h*.018),0,7);c.fill();c.restore()}
+function drawProfile(){
+  const cv=$('pfc');if(!cv)return;const W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
+  const dpr=devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
+  const s=TA.find(t=>t.n===PF);if(!s||!DEM){$('pfInfo').textContent=DEM?'中継局を選択してください。':'標高データを読み込み中です。';return}
+  const dk=dark(),ink=dk?'#e8ecf4':'#1a2131',txt=dk?'#c6cfe0':'#33405a';
+  const D=s.d,N=Math.max(80,Math.min(700,Math.round(D*14))),gnd=Math.max(S.alt,demAt(S.lat,S.lon)),ho=gnd+S.rh,ht=(+s.h||0)+(+s.ant||0);
+  const bul=x=>x*(D-x)*1e6*(1-K)/(2*R*1000);
+  const xs=[],gr=[],tr=[];for(let i=0;i<=N;i++){const f=i/N,x=D*f,g=demAt(s.lat+(S.lat-s.lat)*f,s.lon+(S.lon-s.lon)*f);xs.push(x);gr.push(g);tr.push(g+bul(x))}
+  const los=x=>ht+(ho-ht)*x/D,fq=s.fq||600,F=x=>17.3*Math.sqrt(Math.max(0,x*(D-x))/(fq/1000*D));
+  let mn=1e9,mi=0,mx=-1e9;for(let i=1;i<N;i++){const cl=los(xs[i])-tr[i];if(cl<mn){mn=cl;mi=i}}
+  for(let i=0;i<=N;i++)mx=Math.max(mx,tr[i]);mx=Math.max(mx,ht,ho);let lo=Math.min(...tr,ho,ht)-40;lo=Math.floor(lo/50)*50;let hi=Math.ceil((mx+60)/50)*50;if(hi-lo<120)hi=lo+120;
+  const L=44,Rt=10,Tp=10,Bt=28,pw=W-L-Rt,ph=H-Tp-Bt,X=x=>L+x/D*pw,Y=h=>Tp+(1-(h-lo)/(hi-lo))*ph,bot=Tp+ph;
+  // sky
+  const sk=c.createLinearGradient(0,Tp,0,bot);if(dk){sk.addColorStop(0,'#0b1730');sk.addColorStop(1,'#2a3a63')}else{sk.addColorStop(0,'#5d9be0');sk.addColorStop(.65,'#a9d0f2');sk.addColorStop(1,'#e6f1fb')}
+  c.fillStyle=sk;c.fillRect(L,Tp,pw,ph);
+  c.save();c.beginPath();c.rect(L,Tp,pw,ph);c.clip();
+  // clouds (deterministic)
+  c.fillStyle=dk?'rgba(120,140,190,.16)':'rgba(255,255,255,.7)';for(let k=0;k<5;k++){const cx=L+pw*((k*.213+.08)%1),cy=Tp+ph*(.1+((k*.37)%1)*.22),w=pw*.1+k%3*14;for(let j=0;j<5;j++){c.beginPath();c.ellipse(cx+(j-2)*w*.28,cy+Math.sin(j*1.7+k)*4,w*.3,w*.13,0,0,7);c.fill()}}
+  // distant haze ridges (parallax, from the real terrain shifted & lightened)
+  for(const [off,al,dy] of [[.37,.28,0.00],[.19,.4,0.0]]){c.beginPath();c.moveTo(X(0),bot);for(let i=0;i<=N;i++){const j=Math.min(N,Math.max(0,Math.round(i+N*off*(i%2?1:1)*0.15)));c.lineTo(X(xs[i]),Y(Math.max(tr[j],gr[j])*0.55+tr[i]*0.45-ph*0.01*(dy+1)+40))}c.lineTo(X(D),bot);c.closePath();c.fillStyle=dk?`rgba(60,80,120,${al})`:`rgba(140,170,205,${al})`;c.fill()}
+  // terrain: per-slice colour by height + slope shading
+  const mxh=Math.max(...gr);
+  for(let i=0;i<N;i++){const x0=X(xs[i]),x1=X(xs[i+1])+.6,y0=Y(tr[i]),y1=Y(tr[i+1]),h=(gr[i]+gr[i+1])/2,sl=(tr[i+1]-tr[i])/((xs[i+1]-xs[i])*1000);
+    const lit=Math.max(-1,Math.min(1,-sl*1.8)); // sun from left: slopes facing left bright
+    let r,g,b;if(h<400){r=70;g=118;b=58}else if(h<900){const t=(h-400)/500;r=70+t*40;g=118-t*10;b=58+t*5}else if(h<1500){const t=(h-900)/600;r=110+t*50;g=108+t*30;b=63+t*50}else{const t=Math.min(1,(h-1500)/800);r=160+t*70;g=138+t*90;b=113+t*120}
+    if(h>=2000){}
+    const k=1+lit*.35;r=Math.max(0,Math.min(255,r*k));g=Math.max(0,Math.min(255,g*k));b=Math.max(0,Math.min(255,b*k));if(dk){r*=.55;g*=.6;b*=.7}
+    const gg=c.createLinearGradient(0,Math.min(y0,y1),0,bot);gg.addColorStop(0,`rgb(${r|0},${g|0},${b|0})`);gg.addColorStop(1,`rgb(${(r*.55)|0},${(g*.55)|0},${(b*.5)|0})`);
+    c.fillStyle=gg;c.beginPath();c.moveTo(x0,bot);c.lineTo(x0,y0);c.lineTo(x1,y1);c.lineTo(x1,bot);c.closePath();c.fill()}
+  // trees on lower slopes (deterministic pseudo-random)
+  let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  for(let i=0;i<=N;i++){const h=gr[i];if(h>1500)continue;for(let q=0;q<1;q++){if(rnd()>.35)continue;const x=X(xs[i])+rnd()*pw/N,y=Y(tr[i])+1,th=4+rnd()*4,tw=th*.4;c.fillStyle=dk?'#17301d':(h<500?'#2f5d2c':'#3a6a30');c.beginPath();c.moveTo(x,y-th);c.lineTo(x-tw,y+1);c.lineTo(x+tw,y+1);c.closePath();c.fill()}}
+  // ridge line
+  c.strokeStyle=dk?'#a9c3a0':'#2f4a2a';c.lineWidth=1.2;c.beginPath();for(let i=0;i<=N;i++)c[i?'lineTo':'moveTo'](X(xs[i]),Y(tr[i]));c.stroke();
+  // snow caps
+  if(mxh>=1800){c.fillStyle='rgba(255,255,255,.85)';for(let i=0;i<N;i++)if(gr[i]>=1950){c.fillRect(X(xs[i]),Y(tr[i]),X(xs[i+1])-X(xs[i])+.6,Math.min(5,(gr[i]-1950)/40+2))}}
+  // fresnel zone
+  c.fillStyle=dk?'rgba(120,180,255,.22)':'rgba(255,255,255,.35)';c.strokeStyle=dk?'rgba(150,200,255,.6)':'rgba(255,255,255,.9)';c.lineWidth=1;c.setLineDash([4,3]);c.beginPath();for(let i=0;i<=N;i++){const x=xs[i];c[i?'lineTo':'moveTo'](X(x),Y(los(x)+F(x)))}for(let i=N;i>=0;i--){const x=xs[i];c.lineTo(X(x),Y(los(x)-F(x)))}c.closePath();c.fill();c.stroke();c.setLineDash([]);
+  c.restore();
+  // axes
+  c.font='11px "Zen Kaku Gothic New",sans-serif';c.fillStyle=dk?'#9aa5bb':'#5a6478';c.textAlign='right';c.textBaseline='middle';
+  const stp=(hi-lo)>600?200:(hi-lo)>250?100:50;for(let h=Math.ceil(lo/stp)*stp;h<=hi;h+=stp){c.fillText(h+'m',L-4,Y(h));c.strokeStyle='rgba(255,255,255,.28)';c.lineWidth=1;c.beginPath();c.moveTo(L,Y(h));c.lineTo(L+pw,Y(h));c.stroke()}
+  const dx=D>40?10:D>15?5:D>6?2:1;c.textAlign='center';c.textBaseline='top';for(let x=0;x<=D;x+=dx)c.fillText(x+'km',X(x),H-Bt+6);
+  c.strokeStyle=dk?'#56607a':'#9aa3b5';c.strokeRect(L,Tp,pw,ph);
+  // LOS line
+  const blk=mn<0||!s.los;c.strokeStyle=blk?'#ff3b30':'#ffd400';c.lineWidth=2.2;c.shadowColor='rgba(0,0,0,.5)';c.shadowBlur=3;c.beginPath();c.moveTo(X(0),Y(ht));c.lineTo(X(D),Y(ho));c.stroke();c.shadowBlur=0;
+  // transmitter tower (lattice)
+  const tx=X(0),ty0=Y(tr[0]),ty1=Y(ht),tw=Math.max(5,Math.min(9,(ty0-ty1)*.12));c.strokeStyle='#2b2b2b';c.lineWidth=1.4;
+  if(TWR[s.n]){drawTower(c,tx,ty0,Y(tr[0]+TWR[s.n].h),dk)}
+  else if(TWG[s.n]){const [kd,th]=TWG[s.n];drawLattice(c,tx,ty0,ty0-Math.max(16,ty0-Y(tr[0]+th)),kd,dk)}
+  else if(ty0-ty1>3){c.beginPath();c.moveTo(tx-tw/2,ty0);c.lineTo(tx,ty1);c.lineTo(tx+tw/2,ty0);c.stroke();const n=Math.max(2,Math.round((ty0-ty1)/6));for(let q=1;q<n;q++){const yy=ty0-(ty0-ty1)*q/n,ww=tw/2*(1-q/n);c.beginPath();c.moveTo(tx-ww,yy);c.lineTo(tx+ww,yy);c.stroke()}}
+  c.fillStyle='#e0332a';c.beginPath();c.arc(tx,ty1,3.5,0,7);c.fill();
+  // receiver: house + antenna
+  const rx=X(D),ry=Y(tr[N]);c.fillStyle='#8a5a3a';c.fillRect(rx-13,ry-8,11,8);c.fillStyle='#b8452f';c.beginPath();c.moveTo(rx-15,ry-8);c.lineTo(rx-7.5,ry-14);c.lineTo(rx,ry-8);c.closePath();c.fill();
+  c.strokeStyle='#222';c.lineWidth=1.4;c.beginPath();c.moveTo(rx-3,ry-8);c.lineTo(rx-3,Y(ho));c.stroke();c.fillStyle='#1663c7';c.beginPath();c.arc(rx-3,Y(ho),3.5,0,7);c.fill();
+  // labels
+  c.font='bold 12px "Zen Kaku Gothic New",sans-serif';c.textBaseline='bottom';c.lineWidth=3;c.strokeStyle=dk?'rgba(10,20,40,.8)':'rgba(255,255,255,.85)';c.fillStyle=ink;
+  c.textAlign='left';c.strokeText(s.n+' '+Math.round(ht)+'m',L+10,Y(ht)-4);c.fillText(s.n+' '+Math.round(ht)+'m',L+10,Y(ht)-4);
+  c.textAlign='right';c.strokeText('現在地 '+Math.round(ho)+'m',W-Rt-8,Y(ho)-12);c.fillText('現在地 '+Math.round(ho)+'m',W-Rt-8,Y(ho)-12);
+  if(blk){const px=X(xs[mi]),py=Y(tr[mi]);c.fillStyle='#ff3b30';c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.arc(px,py,5,0,7);c.fill();c.stroke();c.textAlign='center';const lx=Math.min(W-40,Math.max(L+34,px));c.fillStyle=ink;c.lineWidth=3;c.strokeStyle=dk?'rgba(10,20,40,.8)':'rgba(255,255,255,.85)';c.strokeText('支障点',lx,py-9);c.fillText('支障点',lx,py-9)}
+  const fz=F(xs[mi]),pk=tr.reduce((a,v,i)=>v>tr[a]?i:a,0);
+  $('pfInfo').innerHTML=`<b>${esc(s.n)}</b>（${esc(s.ch||'-')}ch）→ 現在地　距離 ${D.toFixed(1)} km／送信アンテナ海抜 ${Math.round(ht)} m／受信点海抜 ${Math.round(ho)} m（地盤${Math.round(gnd)} m＋受信高${S.rh} m）<br>`+(!blk?`見通し：直接波と地形の最小間隔 ${mn.toFixed(0)} m（第1フレネルゾーン半径 ${fz.toFixed(0)} m・${mn>=fz?'確保':'一部が地形に掛かる'}）`:(mn<0?`見通し外：${xs[mi].toFixed(1)} km 地点で直接波より地形が ${(-mn).toFixed(0)} m 高い`:`見通し外(山影の可能性)：${xs[mi].toFixed(1)} km 地点付近で直接波との間隔が ${mn.toFixed(0)} m と小さく、回折損失 ${s.loss.toFixed(0)} dB を見込んでいます`))+`　最高地点 約${Math.round(tr[pk])} m（${xs[pk].toFixed(1)} km）<br>縦横比: 縦方向を約${Math.round((hi-lo)/ph/(D*1000/pw)*0+ (D*1000/pw)/((hi-lo)/ph))}倍に強調して表示しています。`}
+$('pfSel').onchange=e=>{PF=e.target.value;drawProfile()};addEventListener('resize',()=>{try{drawProfile()}catch(e){}});
+$('bAd').onclick=adSearch;$('iAd').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();adSearch()}});
+/* ---- consult memo ---- */
+function renderMemo(){
+  const el=$('memo');if(!el)return;
+  const pol=s=>(/([HV])偏波/.exec(s.memo||'')||[])[1]||'-';
+  const line=s=>'  '+s.n+(s.ch?' '+s.ch+'ch':'')+' '+pol(s)+'偏波 '+dir16(s.b)+' '+s.b.toFixed(0)+'° '+s.d.toFixed(1)+'km '+(s.e==null?'-':s.e.toFixed(0))+'dBμV/m(端子電圧 '+(s.vt==null?'-':s.vt.toFixed(1))+'dBμV)'+(s.los?'':' (山影 -'+s.loss.toFixed(0)+'dB)');
+  const a=TA.filter(s=>s.los&&s.eJ!=null&&s.eJ>=55),b=TA.filter(s=>!s.los&&s.eJ!=null&&s.eJ>=55);
+  el.value=['【受信相談メモ】','場所: '+(S.addr||S.src),'座標: '+S.lat.toFixed(5)+', '+S.lon.toFixed(5)+' / 地形標高 '+Math.round(S.gnd||S.alt)+'m','計算条件: 受信点高 '+S.rh+'m / '+($('iAnt').value==='x'?'アンテナ利得 '+S.gain+'dBd':$('iAnt').selectedOptions[0].textContent.replace(/（.*）/,'')+' 利得'+(S.ant==='14'?'6.8〜10.5(ch依存)':S.gain)+'dBd')+'(各局の方向へアンテナを向けた場合) / ケーブル損失 '+S.fd+'dB','',
+   '見通しのある局（55dBμV/m以上・強い順）:',a.length?a.map(line).join('\n'):'  なし','',
+   '山影となる局（55dBμV/m以上・回折損失を加味）:',b.length?b.map(line).join('\n'):'  なし','',
+   '※町丁目の代表点による概算値です。建物・樹木の影響は含みません。最終判断は現地測定でご確認ください。'].join('\n')}
+$('bMemo').onclick=async()=>{const el=$('memo');try{await navigator.clipboard.writeText(el.value);msg('相談メモをコピーしました。')}catch(e){el.focus();el.select();msg('メモを選択しました。端末のコピー操作でコピーしてください。',1)}};
+$('bSet').onclick=()=>{const la=parseFloat($('iLat').value),lo=parseFloat($('iLon').value),al=parseFloat($('iAlt').value);
+  if(!(la>20&&la<46&&lo>122&&lo<154)){msg('緯度・経度の値を確認してください(日本国内の10進数)。地図アプリの「36.56, 139.89」形式は緯度欄に貼り付けると自動で分かれます。',1);return}
+  stopGps();Object.assign(S,{lat:la,lon:lo,alt:isFinite(al)?al:S.alt,src:'手動(座標入力)',addr:null,acc:null});compute();msg('入力した座標を使用しています。')};
+const ANT={'0':0,'14':10.5,'20':12};
+$('iAnt').onchange=e=>{const v=e.target.value;S.ant=v;if(v!=='x'){S.gain=ANT[v];$('iGn').value=v==='14'?'6.8〜10.5':S.gain}compute()};
+$('iGn').onchange=e=>{const v=parseFloat(e.target.value);S.gain=isFinite(v)?Math.max(-10,Math.min(25,v)):0;e.target.value=S.gain;const k=Object.keys(ANT).find(k=>k!=='14'&&ANT[k]===S.gain);S.ant=k||'x';$('iAnt').value=S.ant;compute()};
+$('iFd').onchange=e=>{const v=parseFloat(e.target.value);S.fd=isFinite(v)?Math.max(0,Math.min(20,v)):0;e.target.value=S.fd;compute()};
+$('iRh').onchange=e=>{const v=parseFloat(e.target.value);S.rh=isFinite(v)?Math.max(1,Math.min(50,v)):4;e.target.value=S.rh;compute()};
+$('tm').innerHTML='<option value="">現在時刻</option>'+Array.from({length:24},(_,h)=>`<option value="${h}">${h}時</option>`).join('');
+$('wx').onchange=e=>{S.wx=e.target.value;updEnv()};
+$('tm').onchange=e=>{S.tm=e.target.value===''?null:+e.target.value;updEnv()};
+setInterval(()=>{if(S.tm==null)updEnv()},60000);
+$('vex').onchange=e=>{VEX=+e.target.value;dirty=true;drawBg()};
+$('rng').onchange=e=>{S.range=+e.target.value;dirty=true};
+$('hdgR').oninput=e=>{if(S.cmp)stopCmp();S.hd=S.tgt=+e.target.value;dirty=true};
+$('bIn').onclick=()=>{S.fov=Math.max(15,S.fov/1.5);dirty=true};
+$('bOut').onclick=()=>{S.fov=Math.min(150,S.fov*1.5);dirty=true};
+$('bCalc').onclick=e=>{S.showCalc=!S.showCalc;const b=e.currentTarget;b.classList.toggle('on',S.showCalc);b.setAttribute('aria-pressed',S.showCalc);b.textContent=S.showCalc?'計算根拠を隠す':'計算根拠を表示';renderTables();if(S.showCalc){msg('各局の計算根拠を「受信局の方向」の表に表示しました。');$('tSt').scrollIntoView({behavior:'smooth',block:'start'})}else msg('計算根拠を非表示にしました。')};
+$('bNl').onclick=e=>{S.showNl=!S.showNl;e.currentTarget.classList.toggle('on',S.showNl);e.currentTarget.setAttribute('aria-pressed',S.showNl);compute()};
+$('mapSel').onchange=e=>{const v=e.target.value;S.showMap=v==='gsip'?'gsip':v;RM=null;dirty=true};
+$('bSt').onclick=e=>{S.showSt=!S.showSt;e.currentTarget.classList.toggle('on',S.showSt);e.currentTarget.setAttribute('aria-pressed',S.showSt);dirty=true};
+for(const id of ['tSt'])$(id).addEventListener('click',e=>{const tr=e.target.closest('tr[data-b]');if(!tr)return;if(S.cmp)stopCmp();S.hd=S.tgt=+tr.dataset.b;if(e.target.closest('#tSt')){const nm=tr.querySelector('b');if(nm){PF=nm.textContent;pfFill()}}dirty=true;$('pano').scrollIntoView({behavior:'smooth',block:'center'})});
+
+const pv=$('pano');let drag=null;
+pv.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;drag={x:e.clientX,h:S.hd};try{pv.setPointerCapture(e.pointerId)}catch(_){}pv.style.cursor='grabbing'});
+pv.addEventListener('pointermove',e=>{if(!drag||e.pointerType==='touch')return;if(S.cmp&&Math.abs(e.clientX-drag.x)>4)stopCmp();const sc=pv.clientWidth/S.fov;S.hd=S.tgt=norm(drag.h-(e.clientX-drag.x)/sc);dirty=true});
+const end=()=>{drag=null;pv.style.cursor='grab'};pv.addEventListener('pointerup',end);pv.addEventListener('pointercancel',end);pv.addEventListener('lostpointercapture',end);pv.addEventListener('contextmenu',e=>e.preventDefault());
+let tc=null;
+pv.addEventListener('touchstart',e=>{if(e.touches.length!==1){tc=null;return}const t=e.touches[0];tc={x:t.clientX,y:t.clientY,h:S.hd,lock:0}},{passive:true});
+pv.addEventListener('touchmove',e=>{if(!tc||e.touches.length!==1)return;const t=e.touches[0],dx=t.clientX-tc.x,dy=t.clientY-tc.y;
+  if(!tc.lock){if(Math.abs(dx)<6&&Math.abs(dy)<6)return;tc.lock=Math.abs(dx)>=Math.abs(dy)?1:2}
+  if(tc.lock!==1)return;if(e.cancelable)e.preventDefault();
+  if(S.cmp)stopCmp();const sc=pv.clientWidth/S.fov;S.hd=S.tgt=norm(tc.h-dx/sc);dirty=true},{passive:false});
+const tend=()=>{tc=null};pv.addEventListener('touchend',tend);pv.addEventListener('touchcancel',tend);
+pv.addEventListener('wheel',e=>{e.preventDefault();S.fov=Math.min(150,Math.max(15,S.fov*(e.deltaY>0?1.1:0.9)));dirty=true},{passive:false});
+document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){if(S.cmp)stopCmp();S.hd=S.tgt=norm(S.hd+(e.key==='ArrowLeft'?-2:2));dirty=true}});
+
+/* GPS */
+let wid=null;
+function stopGps(){if(wid!==null){navigator.geolocation.clearWatch(wid);wid=null;$('bGps').textContent='GPSで現在地'}}
+$('bGps').onclick=()=>{
+  if(wid!==null){stopGps();msg('GPSを停止しました。');return}
+  if(!navigator.geolocation){msg('この端末・ブラウザは位置情報に対応していません。地点を選ぶか座標を入力してください。',1);return}
+  msg('現在地を取得しています…');
+  try{
+    wid=navigator.geolocation.watchPosition(p=>{
+      const c=p.coords;Object.assign(S,{lat:c.latitude,lon:c.longitude,acc:c.accuracy,src:'GPS',addr:null});
+      if(c.altitude!=null)S.alt=c.altitude;
+      $('bGps').textContent='GPS停止';compute();
+      msg(c.altitude==null?'GPSで測位中です。標高が取得できないため、必要に応じて標高を手入力してください。':'GPSで測位中です。');
+    },err=>{stopGps();msg('位置情報を取得できませんでした('+(err.code===1?(framed?'この埋め込み画面ではブラウザが位置情報を遮断しています':'位置情報の許可がありません。ブラウザのサイト設定で許可してください'):'測位失敗')+')。GPSはHTTPSの独立ページでのみ使えます。ここでは地点を選ぶか座標を入力してください。',1)},
+    {enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+  }catch(e){stopGps();msg('位置情報を利用できない表示環境です。地点を選ぶか座標を入力してください。',1)}
+};
+
+/* Compass */
+let lastAbs=0;
+function onOri(e,abs){
+  const ios=typeof e.webkitCompassHeading==='number';
+  if(!ios&&(e.alpha==null||!(abs||e.absolute)))return;
+  if(!abs&&!ios&&Date.now()-lastAbs<1000)return;
+  if(abs)lastAbs=Date.now();
+  const a=rad(e.alpha||0),b=rad(e.beta||0),g=rad(e.gamma||0);
+  const cA=Math.cos(a),sA=Math.sin(a),cB=Math.cos(b),sB=Math.sin(b),cG=Math.cos(g),sG=Math.sin(g);
+  const R13=cA*sG+sA*sB*cG,R23=sA*sG-cA*sB*cG,R33=cB*cG;
+  const pitch=deg(Math.asin(Math.max(-1,Math.min(1,-R33))));
+  const so=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
+  let h;
+  if(ios)h=e.webkitCompassHeading;
+  else if(Math.abs(R33)<0.75)h=deg(Math.atan2(-R13,-R23));
+  else h=deg(Math.atan2(-sA*cB,cA*cB))+so;
+  if(!isFinite(h))return;
+  S.tgt=norm(h);
+  S.pitch=S.cmpGot?S.pitch+(Math.max(-25,Math.min(45,pitch))-S.pitch)*0.15:Math.max(-25,Math.min(45,pitch));
+  if(!S.cmpGot){S.cmpGot=true;S.hd=S.tgt;msg('電子コンパスで追従中です。スマホを立てて、山へカメラ側を向けてください。')}
+  dirty=true;
+}
+const hAbs=e=>onOri(e,true),hRel=e=>onOri(e,false);
+function stopCmp(){S.cmp=false;S.cmpGot=false;S.pitch=0;removeEventListener('deviceorientationabsolute',hAbs);removeEventListener('deviceorientation',hRel);$('bCmp').textContent='コンパス開始';$('bCmp').classList.remove('on');dirty=true}
+$('bCmp').onclick=async()=>{
+  if(S.cmp){stopCmp();msg('コンパスを停止しました。ドラッグで方位を変えられます。');return}
+  try{
+    if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
+      const r=await DeviceOrientationEvent.requestPermission();if(r==='denied')throw new Error('denied')}
+    if(typeof DeviceOrientationEvent==='undefined')throw new Error('none');
+    S.cmp=true;S.cmpGot=false;addEventListener('deviceorientationabsolute',hAbs);addEventListener('deviceorientation',hRel);
+    $('bCmp').textContent='コンパス停止';$('bCmp').classList.add('on');msg('コンパスの信号を待っています…');
+    setTimeout(()=>{if(S.cmp&&!S.cmpGot){stopCmp();msg('コンパスの値を取得できませんでした。この表示環境では使えない可能性があります。HTTPSで公開したページをスマホで直接開いてください。ドラッグまたはスライダーで方位を合わせられます。',1)}},4000);
+  }catch(e){stopCmp();msg('電子コンパスを利用できません。ドラッグまたはスライダーで方位を合わせてください。',1)}
+};
+
+/* editor */
+const showTa=()=>{$('ta').value='[\n'+ST.map(s=>'  '+JSON.stringify(s)).join(',\n')+'\n]'};
+$('bApply').onclick=()=>{try{const a=JSON.parse($('ta').value);if(!Array.isArray(a)||!a.every(s=>s&&s.n!=null&&isFinite(s.lat)&&isFinite(s.lon)))throw 0;
+  ST=a.map(s=>({...s,n:String(s.n),lat:+s.lat,lon:+s.lon,h:+s.h||0,ant:+s.ant||0,ch:s.ch??'',memo:s.memo??''}));
+  try{localStorage.setItem(LS,JSON.stringify(ST))}catch(e){}fillPre();compute();$('edMsg').textContent=ST.length+'局を反映しました。'}
+  catch(e){$('edMsg').textContent='形式に誤りがあります。各局に n・lat・lon が必要です。'}};
+$('bReset').onclick=()=>{ST=DEF_ST;try{localStorage.removeItem(LS)}catch(e){}showTa();fillPre();compute();$('edMsg').textContent='既定のリストに戻しました。'};
+$('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('ta').value);$('edMsg').textContent='コピーしました。'}catch(e){$('ta').select();$('edMsg').textContent='選択しました。手動でコピーしてください。'}};
+
+/* ---- 局データパック ---- */
+function packState(){const n=DEF_ST.length;$('packState').innerHTML=n?`<b>読み込み済み: ${n}局</b>（指向特性 ${Object.keys(PAT).length}局・送信地上高 ${Object.keys(HG).length}局）`:'<b style="color:var(--acc)">局データが未読み込みです。</b>下の欄から stations.json を読み込んでください。';
+  let nt=$('noData');if(!nt){nt=document.createElement('p');nt.id='noData';nt.className='note';const tb=$('tSt').closest('.scroll');tb.parentNode.insertBefore(nt,tb)}
+  nt.innerHTML=n||ST.length?'':'局データが未読み込みです。ページ下部の「局データの読み込み」から stations.json を読み込むと、中継局が表示されます。';nt.style.display=n||ST.length?'none':''}
+function afterPack(){showTa();fillPre();compute();packState();dirty=true}
+async function packText(t){try{const n=applyPack(JSON.parse(t),true);afterPack();$('packMsg').textContent=n+'局のデータを読み込み、この端末に保存しました。';return true}catch(e){$('packMsg').textContent=(e&&e.message&&!/JSON|Unexpected/.test(e.message))?e.message:'JSONの形式が正しくありません。';return false}}
+$('packLoad').onclick=()=>{const t=$('packTa').value.trim();if(!t){$('packMsg').textContent='内容を貼り付けるか、ファイルを選んでください。';return}packText(t).then(ok=>{if(ok)$('packTa').value=''})};
+$('packFile').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>packText(String(r.result));r.onerror=()=>{$('packMsg').textContent='ファイルを読み込めませんでした。'};r.readAsText(f)};
+$('packClear').onclick=()=>{try{localStorage.removeItem(PK);localStorage.removeItem(LS)}catch(e){}DEF_ST=[];HG={};PAT={};TWR={};TWG={};ST=[];afterPack();$('packMsg').textContent='読み込み済みの局データを消去しました。'};
+// 同じ場所に stations.json がある場合(社内サーバー等)は自動で読み込む
+fetch('stations.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(p=>{if(p&&Array.isArray(p.stations)){applyPack(p,false);afterPack()}}).catch(()=>{});
+
+const ro=new ResizeObserver(()=>{dirty=true;drawBg()});ro.observe($('pano'));ro.observe($('radar'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{dirty=true;drawBg()});
+new MutationObserver(()=>{dirty=true;drawBg()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+document.fonts&&document.fonts.ready.then(()=>{dirty=true});
+let framed=false;try{framed=window.self!==window.top}catch(e){framed=true}
+if(framed)msg('この表示(Claudeの埋め込み画面)ではGPS・コンパスがブラウザにより遮断されます。地点の選択、または座標の貼り付けで使えます。GPSを使うには、HTTPSの独立ページとして公開してください。',1);
+$('iLat').addEventListener('input',e=>{const m=e.target.value.match(/(-?\d+\.\d+)\s*[,、\s]\s*(-?\d+\.\d+)/);if(m){e.target.value=m[1];$('iLon').value=m[2]}});
+showTa();packState();compute();drawBg();loop();
+(()=>{const m0=$('msg').textContent;msg('地形データ(標高メッシュ)を読み込み中…');
+  const ld=(u,w,h)=>new Promise((ok,ng)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(im,0,0);
+      const px=cx.getImageData(0,0,w,h).data,a=new Int16Array(w*h);for(let i=0;i<w*h;i++)a[i]=px[i*4]*256+px[i*4+1];ok(a)};im.onerror=ng;im.src=u});
+  const fj=ld('dem_fuji.png',DW3,DH3).then(a=>{DEM3=a}).catch(()=>{});
+  const hi=ld('dem_hi.png',DW2,DH2).then(a=>{DEM2=a;if(DEM){compute()}}).catch(()=>{});
+  ld('dem2.png',DW,DH).then(async a=>{DEM=a;msg('地形データ(広域)で描画中。詳細データを読み込んでいます…');compute();await hi;await fj;
+    compute();
+    msg('実際の地形(標高メッシュ約125m、栃木県内は約60m)から山並みを描画しています。'+(framed?'ただしこの埋め込み画面ではGPS・コンパスは使えません。':''))
+  }).catch(()=>msg('地形データを読み込めなかったため、簡易表示です。'+m0,1))})();
+
+}
+</script>
+</body>
+</html>
