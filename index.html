@@ -342,7 +342,7 @@ function drawScene(cv,view,opt){
   if(!W||!H)return null;
   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  const env=view.env||ENV0,dk=env.dk,sc=W/view.fov,y0=H*(opt.y0||0.66)+(view.pitch||0)*sc*2;
+  const env=view.env||ENV0,dk=env.dk,sc=W/view.fov,y0=H*(opt.y0||0.66)+Math.max(-10,Math.min(20,view.pitch||0))*sc*0.6;
   let vx=VEX,mA=0;for(const p of view.P){if(!p.on&&Math.abs(sd(p.b-view.hd))<view.fov/2+p.w*1.2&&p.a>mA)mA=p.a}
   if(view.sky){const s=view.sky;for(let x=0;x<=W;x+=4){const a=skyAng(s,s.B-1,view.hd+(x-W/2)/sc);if(a>mA)mA=a}}
   if(mA>0)vx=Math.max(1,Math.min(VEX,(y0-(opt.top||90))/(mA*sc)));
