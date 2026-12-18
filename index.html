@@ -655,6 +655,27 @@ function drawPano(){
     const fj=p.n==='富士山';ctx.fillStyle=hl?'#d9381e':fj?'#2f3a8f':'rgba(10,14,26,.74)';
     ctx.beginPath();ctx.roundRect(x-p._tw/2,ly-10,p._tw,21,5);ctx.fill();if(fj){ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke()}
     ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p._txt,x,ly+1)}
+  // 栃木県庁舎(本館) 高さ81.8m・地上15階
+  {const KC={lat:36.565444,lon:139.883528,h:81.8},o2={lat:S.lat,lon:S.lon},kd=dist(o2,KC),kb=brg(o2,KC);
+    if(kd>0.08&&kd<40&&Math.abs(sd(kb-S.hd))<=S.fov/2+2){
+      const g=DEM?demAt(KC.lat,KC.lon):(S.gnd||0),ho=Math.max(S.alt,S.gnd||0)+S.rh,ab=elev(kd,ho,g),at=elev(kd,ho,g+KC.h),sk2=S.sky;
+      let km=-1;if(sk2){for(let k=0;k<sk2.B;k++)if(sk2.cd[k]<kd-0.3)km=k}
+      const blk2=(sk2&&km>=0)?skyAng(sk2,km,kb):-99;
+      if(at>blk2+0.02){
+        const x=W/2+sd(kb-S.hd)*sc,yb=Y(Math.max(ab,blk2<ab?ab:Math.min(ab,at-0.05))),yt=Y(at),hh=Math.max(yb-yt,10),wb=Math.max(7,45/(kd*1000)*(180/Math.PI)*sc);
+        const dk2=dark(),fogK=Math.min(.5,kd/60);
+        ctx.save();ctx.globalAlpha=1-fogK*.5;
+        ctx.fillStyle=dk2?'#7c879c':'#dcd7ca';ctx.fillRect(x-wb/2,yt,wb,hh);
+        ctx.fillStyle=dk2?'rgba(10,16,30,.35)':'rgba(70,64,50,.22)';ctx.fillRect(x+wb*.18,yt,wb*.32,hh);
+        if(hh>=26){ctx.strokeStyle=dk2?'rgba(210,225,255,.35)':'rgba(60,70,95,.38)';ctx.lineWidth=1;for(let i=1;i<15;i++){const yy=yt+hh*i/15;ctx.beginPath();ctx.moveTo(x-wb/2,yy);ctx.lineTo(x+wb/2,yy);ctx.stroke()}}
+        ctx.fillStyle=dk2?'#5b667b':'#b9b3a4';ctx.fillRect(x-wb*.28,yt-Math.max(2,hh*.035),wb*.56,Math.max(2,hh*.035));
+        ctx.strokeStyle='#8a8f99';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,yt-Math.max(2,hh*.035));ctx.lineTo(x,yt-Math.max(5,hh*.12));ctx.stroke();
+        ctx.fillStyle='#ff4040';ctx.beginPath();ctx.arc(x,yt-Math.max(5,hh*.12),1.4,0,7);ctx.fill();
+        ctx.restore();
+        ctx.font='bold 12px "Zen Kaku Gothic New",sans-serif';const txt='栃木県庁舎 '+KC.h.toFixed(1)+'m '+(kd<10?kd.toFixed(1):Math.round(kd))+'km',tw=ctx.measureText(txt).width+12,ly=Math.min(H-50,yb+16);
+        ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,yb);ctx.lineTo(x,ly-10);ctx.stroke();
+        ctx.fillStyle='#8a3b12';ctx.beginPath();ctx.roundRect(x-tw/2,ly-10,tw,21,5);ctx.fill();
+        ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,x,ly+1)}}}
   // stations
   if(S.showSt){
     ctx.font='bold 12px "Zen Kaku Gothic New",sans-serif';
