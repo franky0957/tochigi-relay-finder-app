@@ -620,8 +620,9 @@ function drawPano(){
   ctx.fillStyle='#d9381e';ctx.beginPath();ctx.moveTo(W/2-7,H-30);ctx.lineTo(W/2+7,H-30);ctx.lineTo(W/2,H-40);ctx.fill();
   $('hdg').textContent=`${Math.round(norm(S.hd))}° ${dir16(S.hd)}${S.cmp?' ・コンパス':''}`;
   const f=$('focus');
-  if(foc){f.innerHTML=`<b>${esc(foc.n)}</b>標高 ${foc.h.toLocaleString()} m ・ ${dir16(foc.b)} ${foc.b.toFixed(0)}° ・ 距離 ${foc.d.toFixed(1)} km ・ 仰角 ${foc.a.toFixed(2)}°`}
-  else f.innerHTML='中央の線の先に山はありません。左右にドラッグするか、端末を山へ向けてください。';f.classList.toggle('none',!foc);
+  const bs=(T.length?T:TA).filter(s=>s.e!=null).sort((x,y)=>y.e-x.e)[0];
+  if(bs){f.innerHTML=`<small style="display:block;color:#9aa5bb;font-size:12px">最大電界強度の中継局</small><b>${esc(bs.n)}${bs.ch?' '+esc(bs.ch)+'ch':''}</b>電界強度 ${bs.e.toFixed(0)} dBμV/m ・ ${esc(lvl(bs.eJ)[0])}<br>${dir16(bs.b)} ${bs.b.toFixed(0)}° ・ 距離 ${bs.d.toFixed(1)} km ・ 仰角 ${bs.a.toFixed(2)}°`;f.style.borderLeftColor=ecol(bs.e)}
+  else{f.innerHTML='中継局のデータがありません。';f.style.borderLeftColor=''}f.classList.toggle('none',!bs);
 }
 
 /* ---------- radar ---------- */
