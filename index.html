@@ -889,7 +889,7 @@ function drawProfile(){
   for(let i=0;i<=N;i++)mx=Math.max(mx,tr[i]);mx=Math.max(mx,ht,ho);let lo=Math.min(...tr,ho,ht)-40;lo=Math.floor(lo/50)*50;let hi=Math.ceil((mx+60)/50)*50;if(hi-lo<120)hi=lo+120;
   const L=44,Rt=10,Tp=10,Bt=28,pw=W-L-Rt,ph=H-Tp-Bt,X=x=>L+x/D*pw,Y=h=>Tp+(1-(h-lo)/(hi-lo))*ph,bot=Tp+ph;
   // sky
-  const sk=c.createLinearGradient(0,Tp,0,bot);if(dk){sk.addColorStop(0,'#0b1730');sk.addColorStop(1,'#2a3a63')}else{sk.addColorStop(0,'#5d9be0');sk.addColorStop(.65,'#a9d0f2');sk.addColorStop(1,'#e6f1fb')}
+  const sk=c.createLinearGradient(0,Tp,0,bot);sk.addColorStop(0,'#1f86ff');sk.addColorStop(.6,'#59b3ff');sk.addColorStop(1,'#a6defd')
   c.fillStyle=sk;c.fillRect(L,Tp,pw,ph);
   c.save();c.beginPath();c.rect(L,Tp,pw,ph);c.clip();
   // clouds (deterministic)
