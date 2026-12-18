@@ -167,8 +167,8 @@ new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:no
 
   <section class="card">
     <h2 id="frH" style="white-space:nowrap;font-size:clamp(15px,4.6vw,22px)">中継局の周波数表</h2>
-    <div class="scroll"><table id="tFr"><thead><tr><th>局名</th><th>ch</th><th>周波数帯(MHz)</th><th>中心(MHz)</th><th>ERP(W)</th><th>偏波</th></tr></thead><tbody></tbody></table></div>
-    <p class="note">UHFテレビ放送の周波数は、チャンネルごとに6MHz幅です(下限=470+6×(ch−13)MHz、中心=下限+3+1/7MHz。地上デジタル放送のOFDM中心周波数)。チャンネル順に表示しています。ERP・偏波は登録データ(メモ)に基づきます。</p>
+    <div class="scroll"><table id="tFr"><thead><tr><th>局名</th><th>ch</th><th>中心(MHz)</th><th>ERP(W)</th><th>偏波</th></tr></thead><tbody></tbody></table></div>
+    <p class="note">UHFテレビ放送の周波数は、チャンネルごとに6MHz幅です(中心周波数=473+1/7+6×(ch−13)MHz。地上デジタル放送のOFDM中心周波数)。チャンネル順に表示しています。ERP・偏波は登録データ(メモ)に基づきます。</p>
   </section>
 
   <details class="card">
@@ -741,7 +741,7 @@ function renderFreq(){const tb=$('tFr');if(!tb)return;
   const L=[...ST].filter(s=>s.ch&&!isNaN(+s.ch)).sort((a,b)=>(+a.ch)-(+b.ch)||a.n.localeCompare(b.n,'ja'));
   $('frH').textContent='中継局の周波数表（全'+ST.length+'局）';
   tb.tBodies[0].innerHTML=L.map(s=>{const c=+s.ch,lo=470+6*(c-13),pm=(String(s.memo||'').match(/([HV])偏波/)||[])[1];
-    return `<tr><td><b>${esc(s.n)}</b></td><td>${c}</td><td>${lo}〜${lo+6}</td><td>${(lo+3+1/7).toFixed(3)}</td><td>${s.erp!=null&&s.erp!==''?esc(String(s.erp)):'—'}</td><td>${pm||'—'}</td></tr>`}).join('')}
+    return `<tr><td><b>${esc(s.n)}</b></td><td>${c}</td><td>${(lo+3+1/7).toFixed(3)}</td><td>${s.erp!=null&&s.erp!==''?esc(String(s.erp)):'—'}</td><td>${pm||'—'}</td></tr>`}).join('')}
 function renderTables(){
   try{renderFreq()}catch(_){}
   $('thE').textContent='電界強度(概算・受信高'+S.rh+'m)・高い順';
