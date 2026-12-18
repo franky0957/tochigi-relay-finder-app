@@ -66,6 +66,7 @@ textarea{width:100%;min-height:220px;font:13px/1.5 ui-monospace,monospace;border
 summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .scroll{overflow-x:auto}
+#tFr tr.sel td{background:rgba(30,138,76,.22);color:light-dark(#0f5a30,#9be8bc);font-weight:700}#tFr tr.sel td:first-child{box-shadow:inset 4px 0 0 #1e8a4c}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 #tSt{table-layout:fixed;width:100%}#tSt th,#tSt td{white-space:normal;overflow-wrap:anywhere;word-break:normal}
 #tSt th:nth-child(1){width:27%}#tSt th:nth-child(2){width:18%}#tSt th:nth-child(3){width:21%}#tSt th:nth-child(4){width:34%}
@@ -737,11 +738,12 @@ function drawBg(){}
 const bgP=(()=>{const o={lat:36.559,lon:139.8985};return PEAKS.map(p=>{const d=dist(o,p),b=brg(o,p),a=elev(d,112,p.h);const q={...p,d,b,a,a0:elev(d,112,p.h*.35)};q.w=bumpW(q);return q})})();
 
 /* ---------- tables & info ---------- */
+function hlFreq(){const tb=$('tFr');if(!tb)return;for(const r of tb.tBodies[0].rows)r.classList.toggle('sel',r.dataset.n===PF)}
 function renderFreq(){const tb=$('tFr');if(!tb)return;
   const L=[...ST].filter(s=>s.ch&&!isNaN(+s.ch)).sort((a,b)=>(+a.ch)-(+b.ch)||a.n.localeCompare(b.n,'ja'));
   $('frH').textContent='中継局の周波数表（全'+ST.length+'局）';
   tb.tBodies[0].innerHTML=L.map(s=>{const c=+s.ch,lo=470+6*(c-13),pm=(String(s.memo||'').match(/([HV])偏波/)||[])[1];
-    return `<tr><td><b>${esc(s.n)}</b></td><td>${c}</td><td>${(lo+3+1/7).toFixed(8)}</td><td>${s.erp!=null&&s.erp!==''?esc(String(s.erp)):'—'}</td><td>${pm||'—'}</td></tr>`}).join('')}
+    return `<tr data-n="${esc(s.n)}"><td><b>${esc(s.n)}</b></td><td>${c}</td><td>${(lo+3+1/7).toFixed(8)}</td><td>${s.erp!=null&&s.erp!==''?esc(String(s.erp)):'—'}</td><td>${pm||'—'}</td></tr>`}).join('');hlFreq()}
 function renderTables(){
   try{renderFreq()}catch(_){}
   $('thE').textContent='電界強度(概算・受信高'+S.rh+'m)・高い順';
@@ -817,7 +819,7 @@ async function adSearch(){
 let PF=null;
 function pfFill(){const sel=$('pfSel');if(!sel)return;const cur=PF||sel.value,L=TA.filter(s=>s.e!=null).slice();
   sel.innerHTML=L.map(s=>`<option value="${esc(s.n)}">${esc(s.n)}（${s.d.toFixed(1)}km・${esc(lvl(s.eJ)[0])}）</option>`).join('');
-  const ok=L.find(s=>s.n===cur)||L[0];if(ok){sel.value=ok.n;PF=ok.n}drawProfile()}
+  const ok=L.find(s=>s.n===cur)||L[0];if(ok){sel.value=ok.n;PF=ok.n}drawProfile();try{hlFreq()}catch(_){}}
 
 /* ---- 宇都宮タワー(八幡山): 赤本データの鉄塔高70m・東京タワー型の赤白塗り電波塔(展望室は地上30m) ---- */
 function drawTower(c,x,yb,yt,dk){
@@ -927,7 +929,7 @@ function drawProfile(){
   if(blk){const px=X(xs[mi]),py=Y(tr[mi]);c.fillStyle='#ff3b30';c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.arc(px,py,5,0,7);c.fill();c.stroke();c.textAlign='center';const lx=Math.min(W-40,Math.max(L+34,px));c.fillStyle=ink;c.lineWidth=3;c.strokeStyle=dk?'rgba(10,20,40,.8)':'rgba(255,255,255,.85)';c.strokeText('支障点',lx,py-9);c.fillText('支障点',lx,py-9)}
   const fz=F(xs[mi]),pk=tr.reduce((a,v,i)=>v>tr[a]?i:a,0);
   $('pfInfo').innerHTML=`<b>${esc(s.n)}</b>（${esc(s.ch||'-')}ch）→ 現在地　距離 ${D.toFixed(1)} km／送信アンテナ海抜 ${Math.round(ht)} m／受信点海抜 ${Math.round(ho)} m（地盤${Math.round(gnd)} m＋受信高${S.rh} m）<br>`+(!blk?`見通し：直接波と地形の最小間隔 ${mn.toFixed(0)} m（第1フレネルゾーン半径 ${fz.toFixed(0)} m・${mn>=fz?'確保':'一部が地形に掛かる'}）`:(mn<0?`見通し外：${xs[mi].toFixed(1)} km 地点で直接波より地形が ${(-mn).toFixed(0)} m 高い`:`見通し外(山影の可能性)：${xs[mi].toFixed(1)} km 地点付近で直接波との間隔が ${mn.toFixed(0)} m と小さく、回折損失 ${s.loss.toFixed(0)} dB を見込んでいます`))+`　最高地点 約${Math.round(tr[pk])} m（${xs[pk].toFixed(1)} km）<br>縦横比: 縦方向を約${Math.round((hi-lo)/ph/(D*1000/pw)*0+ (D*1000/pw)/((hi-lo)/ph))}倍に強調して表示しています。`}
-$('pfSel').onchange=e=>{PF=e.target.value;drawProfile()};addEventListener('resize',()=>{try{drawProfile()}catch(e){}});
+$('pfSel').onchange=e=>{PF=e.target.value;drawProfile();hlFreq()};addEventListener('resize',()=>{try{drawProfile()}catch(e){}});
 $('bAd').onclick=adSearch;$('iAd').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();adSearch()}});
 /* ---- consult memo ---- */
 function renderMemo(){
