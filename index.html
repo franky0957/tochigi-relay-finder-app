@@ -86,6 +86,7 @@ new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:no
 <div class="ctrl">
   <button id="bGps" class="pri">GPSで現在地</button>
   <button id="bCmp">コンパス開始</button>
+  <label for="dcl" style="display:flex;align-items:center;gap:6px;color:var(--ink)">方位補正<input id="dcl" type="number" step="0.5" min="-30" max="30" value="-7.4" inputmode="decimal" style="width:74px">°</label>
   <button id="bOut" aria-label="視野を広げる">広角</button>
   <button id="bIn" aria-label="視野を狭める">望遠</button>
   <button id="bSt" class="on" aria-pressed="true">中継局を表示</button>
@@ -269,7 +270,7 @@ function applyPack(p,save){
   return DEF_ST.length}
 try{const p=JSON.parse(localStorage.getItem(PK));if(p)applyPack(p,false);else{const s=JSON.parse(localStorage.getItem(LS));if(Array.isArray(s)&&s.length)ST=s}}catch(e){}
 
-const S={lat:36.559,lon:139.8985,alt:110,src:'手動(宇都宮駅)',acc:null,hd:315,tgt:315,pitch:0,rh:4,wx:'clear',tm:null,env:null,fov:80,showSt:true,showMap:'gsi',showNl:false,showCalc:false,gain:10.5,ant:'14',fd:0,cmp:false,range:60};
+const S={lat:36.559,lon:139.8985,alt:110,src:'手動(宇都宮駅)',acc:null,hd:315,tgt:315,pitch:0,rh:4,wx:'clear',tm:null,env:null,fov:80,showSt:true,showMap:'gsi',showNl:false,showCalc:false,gain:10.5,ant:'14',fd:0,decl:-7.4,cmp:false,range:60};
 let P=[],T=[],TA=[],dirty=true;
 const $=id=>document.getElementById(id);
 const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
@@ -903,6 +904,8 @@ $('tm').onchange=e=>{S.tm=e.target.value===''?null:+e.target.value;updEnv()};
 setInterval(()=>{if(S.tm==null)updEnv()},60000);
 $('vex').onchange=e=>{VEX=+e.target.value;dirty=true;drawBg()};
 $('rng').onchange=e=>{S.range=+e.target.value;dirty=true};
+try{const v=parseFloat(localStorage.getItem('tochigi-decl'));if(isFinite(v)){S.decl=v;$('dcl').value=v}}catch(x){}
+$('dcl').onchange=e=>{let v=parseFloat(e.target.value);if(!isFinite(v))v=-7.4;v=Math.max(-30,Math.min(30,v));S.decl=v;e.target.value=v;try{localStorage.setItem('tochigi-decl',String(v))}catch(x){}};
 $('hdgR').oninput=e=>{if(S.cmp)stopCmp();S.hd=S.tgt=+e.target.value;dirty=true};
 $('bIn').onclick=()=>{S.fov=Math.max(15,S.fov/1.5);dirty=true};
 $('bOut').onclick=()=>{S.fov=Math.min(150,S.fov*1.5);dirty=true};
@@ -961,7 +964,7 @@ function onOri(e,abs){
   else if(Math.abs(R33)<0.75)h=deg(Math.atan2(-R13,-R23));
   else h=deg(Math.atan2(-sA*cB,cA*cB))+so;
   if(!isFinite(h))return;
-  S.tgt=norm(h);
+  S.tgt=norm(h+S.decl);
   S.pitch=S.cmpGot?S.pitch+(Math.max(-25,Math.min(45,pitch))-S.pitch)*0.15:Math.max(-25,Math.min(45,pitch));
   if(!S.cmpGot){S.cmpGot=true;S.hd=S.tgt;msg('電子コンパスで追従中です。スマホを立てて、山へカメラ側を向けてください。')}
   dirty=true;
