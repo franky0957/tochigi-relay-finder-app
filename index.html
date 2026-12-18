@@ -34,6 +34,13 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 button.on{outline:2px solid var(--st);outline-offset:-2px}
 #bCmp{background:#f5c518;border-color:#c99a00;color:#1a2131}#bCmp.on{background:#ffd93d;outline:3px solid #1a2131;outline-offset:-3px}
 #bSet{background:#d9381e;border-color:#d9381e;color:#fff}
+button{transition:transform .08s,filter .15s,box-shadow .2s}
+button:active{transform:scale(.97);filter:brightness(1.18);box-shadow:0 0 0 3px rgba(150,205,255,.8),0 0 18px 6px rgba(150,205,255,.85)}
+button.flash{animation:btnlt .6s ease-out}
+@keyframes btnlt{0%{box-shadow:0 0 0 3px rgba(150,205,255,.95),0 0 24px 9px rgba(170,215,255,.95);filter:brightness(1.3)}100%{box-shadow:0 0 0 0 rgba(150,205,255,0),0 0 0 0 rgba(170,215,255,0);filter:none}}
+button.on{box-shadow:0 0 12px 2px rgba(150,205,255,.7)}
+button.on:active{box-shadow:0 0 0 3px rgba(150,205,255,.8),0 0 18px 6px rgba(150,205,255,.85)}
+@media(prefers-reduced-motion:reduce){button.flash{animation:none}}
 button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--st);outline-offset:2px}
 select,input{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px;width:100%}
 input[type=range]{padding:0;accent-color:var(--acc)}
@@ -984,13 +991,15 @@ const tend=()=>{tc=null};pv.addEventListener('touchend',tend);pv.addEventListene
 pv.addEventListener('wheel',e=>{e.preventDefault();S.fov=Math.min(150,Math.max(15,S.fov*(e.deltaY>0?1.1:0.9)));dirty=true},{passive:false});
 document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){if(S.cmp)stopCmp();S.hd=S.tgt=norm(S.hd+(e.key==='ArrowLeft'?-2:2));dirty=true}});
 
+/* ボタン押下のライト */
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash');setTimeout(()=>b.classList.remove('flash'),650)},true);
 /* GPS */
 let wid=null;
-function stopGps(){if(wid!==null){navigator.geolocation.clearWatch(wid);wid=null;$('bGps').textContent='GPSで現在地'}}
+function stopGps(){if(wid!==null){navigator.geolocation.clearWatch(wid);wid=null;$('bGps').textContent='GPSで現在地'}$('bGps').classList.remove('on')}
 function gpsOk(p){
   const c=p.coords;Object.assign(S,{lat:c.latitude,lon:c.longitude,acc:c.accuracy,src:'GPS',addr:null});
   if(c.altitude!=null)S.alt=c.altitude;
-  $('bGps').textContent='GPS停止';compute();
+  $('bGps').textContent='GPS停止';$('bGps').classList.add('on');compute();
   msg((c.altitude==null?'GPSで測位中です。標高が取得できないため、必要に応じて標高を手入力してください。':'GPSで測位中です。')+(c.accuracy>200?'（誤差 約'+Math.round(c.accuracy)+' m。屋外で再測位すると精度が上がります）':''))}
 function gpsWatch(hi){
   wid=navigator.geolocation.watchPosition(gpsOk,err=>{
