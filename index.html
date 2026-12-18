@@ -44,6 +44,11 @@ button.on:active{box-shadow:0 0 0 3px rgba(150,205,255,.8),0 0 18px 6px rgba(150
 button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--st);outline-offset:2px}
 select,input{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px;width:100%}
 input[type=range]{padding:0;accent-color:var(--acc)}
+#hdgR{accent-color:#f5c518;-webkit-appearance:none;appearance:none;height:28px;background:transparent}
+#hdgR::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(#ffd93d,#f5c518);box-shadow:0 0 8px rgba(245,197,24,.55)}
+#hdgR::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;background:#ffd93d;border:2px solid #b88a00;box-shadow:0 0 10px 2px rgba(245,197,24,.7)}
+#hdgR::-moz-range-track{height:8px;border-radius:4px;background:#f5c518;box-shadow:0 0 8px rgba(245,197,24,.55)}
+#hdgR::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#ffd93d;border:2px solid #b88a00;box-shadow:0 0 10px 2px rgba(245,197,24,.7)}
 .msg{margin:0 clamp(16px,4vw,32px);font-size:14px;color:var(--mut)}
 .msg.warn{color:var(--acc)}
 main{max-width:1240px;margin:0 auto;padding:16px clamp(16px,4vw,32px) 40vh;display:grid;gap:20px;position:relative;z-index:1}
