@@ -128,7 +128,7 @@ new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:no
         <div><label for="iAlt">標高 m</label><input id="iAlt" inputmode="decimal"></div>
       </div>
       <div class="row" style="grid-template-columns:1fr"><div><label for="iAnt">受信アンテナ（UHF）</label><select id="iAnt"><option value="0">基準ダイポール（利得0dBd）</option><option value="14" selected>八木 14素子（6.8〜10.5dBd・ch依存）</option><option value="20">八木 20素子（約12dBd）</option><option value="x">手動（利得を直接入力）</option></select></div></div>
-      <div class="row" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><label for="iRh">受信点の高さ m</label><input id="iRh" inputmode="decimal" value="4"></div><div><label for="iGn">アンテナ利得 dBd</label><input id="iGn" inputmode="decimal" value="6.8〜10.5"></div><div><label for="iFd">ケーブル損失 dB</label><input id="iFd" inputmode="decimal" value="0"></div></div>
+      <div class="row" style="grid-template-columns:repeat(3,minmax(0,1fr));align-items:end"><div><label for="iRh" style="white-space:nowrap">受信点高 m</label><input id="iRh" inputmode="decimal" value="4"></div><div><label for="iGn" style="white-space:nowrap">利得 dBd</label><input id="iGn" inputmode="decimal" value="6.8〜10.5"></div><div><label for="iFd" style="white-space:nowrap">ケーブル損失 dB</label><input id="iFd" inputmode="decimal" value="0"></div></div>
       <div class="btns"><button id="bSet">この座標を使う</button></div>
       <p class="note">GPSの標高が取得できない場合は手入力してください。見通し判定の精度に影響します。住所検索は町丁目の代表点（番地までの精度ではありません）です。正確な地点は座標の直接入力またはGPSをお使いください。</p>
       <h2 style="font-size:17px;margin:14px 0 8px">受信相談メモ</h2>
