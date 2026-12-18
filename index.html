@@ -66,6 +66,7 @@ textarea{width:100%;min-height:220px;font:13px/1.5 ui-monospace,monospace;border
 summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .scroll{overflow-x:auto}
+#tFr thead th{position:sticky;top:0;background:light-dark(#fdfbf7,#141b2c);z-index:1}
 #tFr tr.sel td{background:rgba(30,138,76,.22);color:light-dark(#0f5a30,#9be8bc);font-weight:700}#tFr tr.sel td:first-child{box-shadow:inset 4px 0 0 #1e8a4c}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 #tSt{table-layout:fixed;width:100%}#tSt th,#tSt td{white-space:normal;overflow-wrap:anywhere;word-break:normal}
@@ -168,7 +169,7 @@ new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:no
 
   <section class="card">
     <h2 id="frH" style="white-space:nowrap;font-size:clamp(15px,4.6vw,22px)">中継局の周波数表</h2>
-    <div class="scroll"><table id="tFr"><thead><tr><th>局名</th><th>ch</th><th>周波数(MHz)</th><th>ERP(W)</th><th>偏波</th></tr></thead><tbody></tbody></table></div>
+    <div class="scroll" id="frBox" style="max-height:340px;overflow:auto"><table id="tFr"><thead><tr><th>局名</th><th>ch</th><th>周波数(MHz)</th><th>ERP(W)</th><th>偏波</th></tr></thead><tbody></tbody></table></div>
     <p class="note">UHFテレビ放送の周波数は、チャンネルごとに6MHz幅です(UHFチャンネル周波数対応表(付録C)の値。周波数=473.14285714+6×(ch−13)MHz)。チャンネル順に表示しています。ERP・偏波は登録データ(メモ)に基づきます。</p>
   </section>
 
@@ -738,7 +739,8 @@ function drawBg(){}
 const bgP=(()=>{const o={lat:36.559,lon:139.8985};return PEAKS.map(p=>{const d=dist(o,p),b=brg(o,p),a=elev(d,112,p.h);const q={...p,d,b,a,a0:elev(d,112,p.h*.35)};q.w=bumpW(q);return q})})();
 
 /* ---------- tables & info ---------- */
-function hlFreq(){const tb=$('tFr');if(!tb)return;for(const r of tb.tBodies[0].rows)r.classList.toggle('sel',r.dataset.n===PF)}
+function hlFreq(){const tb=$('tFr');if(!tb)return;let hit=null;for(const r of tb.tBodies[0].rows){const on=r.dataset.n===PF;r.classList.toggle('sel',on);if(on)hit=r}
+  const bx=$('frBox');if(hit&&bx){const th=tb.tHead.offsetHeight,t=hit.offsetTop-th-(bx.clientHeight-th-hit.offsetHeight)/2;bx.scrollTo({top:Math.max(0,t),behavior:'smooth'})}}
 function renderFreq(){const tb=$('tFr');if(!tb)return;
   const L=[...ST].filter(s=>s.ch&&!isNaN(+s.ch)).sort((a,b)=>(+a.ch)-(+b.ch)||a.n.localeCompare(b.n,'ja'));
   $('frH').textContent='中継局の周波数表（全'+ST.length+'局）';
