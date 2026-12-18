@@ -295,7 +295,7 @@ function compute(){
 }
 
 function updEnv(){let ms=Date.now();if(S.tm!=null){const j=new Date(ms+324e5);ms=Date.UTC(j.getUTCFullYear(),j.getUTCMonth(),j.getUTCDate(),S.tm-9,0)}
-  const sp=sunPos(S.lat,S.lon,ms);S.env=envOf(sp.el,sp.az,S.wx);dirty=true;const e=$('sunInfo');if(e)e.textContent=`太陽 高度${sp.el.toFixed(0)}° 方位${sp.az.toFixed(0)}°`}
+  const sp=sunPos(S.lat,S.lon,ms),mp=moonPos(S.lat,S.lon,ms);S.env=envOf(sp.el,sp.az,S.wx);S.env.moon=mp;dirty=true;const e=$('sunInfo');if(e)e.textContent=`太陽 高度${sp.el.toFixed(0)}° 方位${sp.az.toFixed(0)}°　月 高度${mp.el.toFixed(0)}° 方位${mp.az.toFixed(0)}° 月齢${mp.age.toFixed(1)}`}
 /* ---------- panorama ---------- */
 
 /* ---------- 太陽位置・天気 ---------- */
@@ -305,6 +305,14 @@ function sunPos(lat,lon,ms){const d=new Date(ms),N=(ms-Date.UTC(d.getUTCFullYear
   const mins=d.getUTCHours()*60+d.getUTCMinutes()+d.getUTCSeconds()/60,ha=rad((mins+eqt+4*lon)/4-180),la=rad(lat);
   const cz=Math.sin(la)*Math.sin(dc)+Math.cos(la)*Math.cos(dc)*Math.cos(ha);
   return {el:90-deg(Math.acos(Math.max(-1,Math.min(1,cz)))),az:norm(deg(Math.atan2(Math.sin(ha),Math.cos(ha)*Math.sin(la)-Math.tan(dc)*Math.cos(la)))+180)}}
+function moonPos(lat,lon,ms){const D=ms/864e5+2440587.5-2451545,L=218.316+13.176396*D,M=rad(134.963+13.064993*D),F=rad(93.272+13.22935*D);
+  const lg=rad(L+6.289*Math.sin(M)),bt=rad(5.128*Math.sin(F)),ep=rad(23.439-4e-7*D);
+  const ra=Math.atan2(Math.sin(lg)*Math.cos(ep)-Math.tan(bt)*Math.sin(ep),Math.cos(lg)),dc=Math.asin(Math.sin(bt)*Math.cos(ep)+Math.cos(bt)*Math.sin(ep)*Math.sin(lg));
+  const H=rad(280.46061837+360.98564736629*D+lon)-ra,la=rad(lat);
+  let el=deg(Math.asin(Math.sin(la)*Math.sin(dc)+Math.cos(la)*Math.cos(dc)*Math.cos(H)));el-=.95*Math.cos(rad(el));
+  const az=norm(deg(Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(la)-Math.tan(dc)*Math.cos(la)))+180);
+  const sM=rad(357.528+.9856003*D),sl=280.46+.9856474*D+1.915*Math.sin(sM)+.02*Math.sin(2*sM),ps=norm(L+6.289*Math.sin(M)-sl);
+  return {el,az,ps,k:(1-Math.cos(rad(ps)))/2,age:ps/360*29.53}}
 const STOPS=[[-18,[6,9,22],[16,24,48]],[-12,[10,16,38],[36,44,84]],[-6,[34,48,92],[222,120,92]],[-2,[70,92,150],[246,162,108]],[2,[96,128,188],[250,196,140]],[8,[106,150,204],[232,214,190]],[20,[88,146,208],[196,222,238]],[90,[70,130,205],[186,216,238]]];
 const WXK={clear:[0,0,0],thin:[.3,.5,0],cloud:[.7,1,.06],rain:[.86,1,.14],fog:[.9,0,.38]};
 function envOf(e,az,wx){
@@ -360,6 +368,15 @@ function drawScene(cv,view,opt){
   if(env.e>-4){const sx=W/2+sd(env.az-view.hd)*sc,sy=y0-env.e*sc,low=env.e<10,ga={clear:.8,thin:.55,cloud:.25,rain:0,fog:.15}[env.wx]*Math.min(1,(env.e+4)/6),R0=W*(low?.55:.4);
     if(ga>0&&sx>-R0&&sx<W+R0){const sg=ctx.createRadialGradient(sx,sy,0,sx,sy,R0);sg.addColorStop(0,low?`rgba(255,190,120,${ga})`:`rgba(255,245,215,${ga*.8})`);sg.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=sg;ctx.fillRect(0,0,W,y0)}
     if((env.wx==='clear'||env.wx==='thin')&&env.e>-1&&sx>-20&&sx<W+20){ctx.fillStyle=low?'#fff1c8':'#fffbe8';ctx.beginPath();ctx.arc(sx,sy,low?14:11,0,7);ctx.fill()}}
+  if(env.moon&&env.moon.el>-1){const mo=env.moon,mx=W/2+sd(mo.az-view.hd)*sc,my=Math.max(58,y0-mo.el*sc),mr=12;
+    if(mx>-30&&mx<W+30){const dim={clear:1,thin:.8,cloud:.35,rain:.12,fog:.3}[env.wx]??1,day=env.e>5?Math.max(.55,1-env.e/60):1;
+      ctx.save();ctx.globalAlpha=dim*day;
+      if(mo.el>-1){const hg=ctx.createRadialGradient(mx,my,mr*.6,mx,my,mr*3.2);hg.addColorStop(0,`rgba(200,220,255,${.35*mo.k+.08})`);hg.addColorStop(1,'rgba(200,220,255,0)');ctx.fillStyle=hg;ctx.fillRect(mx-mr*3.2,my-mr*3.2,mr*6.4,mr*6.4)}
+      ctx.fillStyle='rgba(70,82,110,.7)';ctx.beginPath();ctx.arc(mx,my,mr,0,7);ctx.fill();
+      const cs=Math.cos(rad(mo.ps)),right=mo.ps<180,cres=cs>0;
+      ctx.fillStyle='#f4f1dc';ctx.beginPath();ctx.arc(mx,my,mr,-Math.PI/2,Math.PI/2,!right);
+      ctx.ellipse(mx,my,Math.max(.01,mr*Math.abs(cs)),mr,0,Math.PI/2,-Math.PI/2,right?cres:!cres);ctx.closePath();ctx.fill();
+      ctx.restore()}}
   {const [lit,shade]=cloudCols(env),amul=dk?.6:1;
     if(env.wx!=='fog'){
       // wispy cirrus
@@ -375,6 +392,11 @@ function drawScene(cv,view,opt){
         const w=(150+c.s*260)*(W/420+.6)*(.45+Math.min(1,el/35)*.75)*(env.cn>.5?1.5:1),sy=.35+.65*Math.min(1,el/30),h=w*.56*sy,y=y0-el*sc*.9;
         if(x<-w||x>W+w)continue;ctx.globalAlpha=ga;ctx.drawImage(cloudSprite(c.v,lit,shade),x-w/2,y-h*.75,w,h);ctx.globalAlpha=1}}
   }
+  {const mk=(az,el,txt,ring)=>{const x=W/2+sd(az-view.hd)*sc,y=Math.max(58,y0-el*sc);if(x<-40||x>W+40||el<-1)return;
+      if(ring){ctx.strokeStyle=ring;ctx.lineWidth=1.5;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(x,y,17,0,7);ctx.stroke();ctx.setLineDash([])}
+      ctx.font='bold 11px "Zen Kaku Gothic New",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle='rgba(10,14,26,.6)';ctx.strokeText(txt,x,y+26);ctx.fillStyle='#fff';ctx.fillText(txt,x,y+26)};
+    mk(env.az,env.e,'太陽 '+Math.round(env.e)+'°',(env.wx==='clear'||env.wx==='thin')?null:'rgba(255,230,150,.8)');
+    if(env.moon)mk(env.moon.az,env.moon.el,'月 '+Math.round(env.moon.el)+'°',null)}
   const hash=str=>{let h=2166136261;for(const c of str){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
   const vn=(x,sd)=>{const i=Math.floor(x),f=x-i,u=f*f*(3-2*f);const r=k=>{let h=Math.imul(k*374761393+sd*668265263,1274126177);h^=h>>>13;return ((Math.imul(h,1274126177)>>>0)%10000)/10000};return r(i)*(1-u)+r(i+1)*u};
   const mo=new Date().getMonth()+1;
