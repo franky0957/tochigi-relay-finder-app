@@ -205,6 +205,9 @@ new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:no
         <div><label for="tdCity">市町を選んで確認</label><select id="tdCity"></select></div>
         <a class="lnk" id="tdGo" href="#" target="_blank" rel="noopener noreferrer" style="min-width:84px;text-align:center">開く</a>
       </div>
+      <button id="tdFrBtn" class="pri" style="background:#1f7ae0;border-color:#1a5fb4">画面内に表示する</button>
+      <div id="tdFrWrap" hidden><iframe id="tdFr" title="東京電力パワーグリッド 停電情報" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups" style="width:100%;height:440px;border:1px solid var(--line);border-radius:10px;background:#fff"></iframe>
+        <p class="note" style="margin:6px 0 0">空白のまま表示されない場合は、東京電力側の設定で画面内表示が制限されています。上の青いボタンから公式サイトを別画面で開いてください。</p></div>
       <a class="lnk sub" href="https://www.tepco.co.jp/pg/teiden-fukkyu/index-j.html" target="_blank" rel="noopener noreferrer">停電復旧情報(復旧の見通し)</a>
       <a class="lnk sub" href="https://www4.tepco.co.jp/pg/user/form-tochigi.html" target="_blank" rel="noopener noreferrer">停電情報に表示されない停電のお問い合わせ(栃木県)</a>
     </div>
@@ -1018,7 +1021,10 @@ document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textar
 (function(){const C=[['宇都宮市','09201'],['足利市','09202'],['栃木市','09203'],['佐野市','09204'],['鹿沼市','09205'],['日光市','09206'],['小山市','09208'],['真岡市','09209'],['大田原市','09210'],['矢板市','09211'],['那須塩原市','09213'],['さくら市','09214'],['那須烏山市','09215'],['下野市','09216'],['上三川町','09301'],['益子町','09342'],['茂木町','09343'],['市貝町','09344'],['芳賀町','09345'],['壬生町','09361'],['野木町','09364'],['塩谷町','09384'],['高根沢町','09386'],['那須町','09407'],['那珂川町','09411']];
   const sel=document.getElementById('tdCity'),go=document.getElementById('tdGo');if(!sel||!go)return;
   sel.innerHTML='<option value="09000">栃木県全体</option>'+C.map(c=>`<option value="${c[1]}">${c[0]}</option>`).join('');
-  const up=()=>{go.href='https://teideninfo.tepco.co.jp/html/'+sel.value+'000000.html'};sel.onchange=up;up()})();
+  const fr=document.getElementById('tdFr'),wr=document.getElementById('tdFrWrap'),bt=document.getElementById('tdFrBtn');
+  const url=()=>'https://teideninfo.tepco.co.jp/html/'+sel.value+'000000.html';
+  const up=()=>{go.href=url();if(!wr.hidden)fr.src=url()};sel.onchange=up;up();
+  bt.onclick=()=>{if(wr.hidden){wr.hidden=false;fr.src=url();bt.textContent='画面内表示を閉じる'}else{wr.hidden=true;fr.removeAttribute('src');bt.textContent='画面内に表示する'}}})();
 /* ボタン押下のライト */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash');setTimeout(()=>b.classList.remove('flash'),650)},true);
 /* GPS */
