@@ -366,8 +366,8 @@ function drawScene(cv,view,opt){
   const hz=env.hor;
   if(env.stars){let rs=12345;const lc=()=>(rs=(Math.imul(rs,1103515245)+12345)>>>0);for(let q=0;q<160;q++){const az=lc()%36000/100,el=lc()%7000/100+1,x=W/2+sd(az-view.hd)*sc,y=y0-el*sc*.8;if(x<0||x>W||y<0||y>y0)continue;ctx.fillStyle=`rgba(255,255,240,${env.stars*(.25+.7*(lc()%10)/10)})`;ctx.fillRect(x,y,1.4,1.4)}}
   if(env.e>-4){const sx=W/2+sd(env.az-view.hd)*sc,sy=y0-env.e*sc,low=env.e<10,ga={clear:.8,thin:.55,cloud:.25,rain:0,fog:.15}[env.wx]*Math.min(1,(env.e+4)/6),R0=W*(low?.55:.4);
-    if(ga>0&&sx>-R0&&sx<W+R0){const sg=ctx.createRadialGradient(sx,sy,0,sx,sy,R0);sg.addColorStop(0,low?`rgba(255,190,120,${ga})`:`rgba(255,245,215,${ga*.8})`);sg.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=sg;ctx.fillRect(0,0,W,y0)}
-    if((env.wx==='clear'||env.wx==='thin')&&env.e>-1&&sx>-20&&sx<W+20){ctx.fillStyle=low?'#fff1c8':'#fffbe8';ctx.beginPath();ctx.arc(sx,sy,low?14:11,0,7);ctx.fill()}}
+    if(ga>0&&sx>-R0&&sx<W+R0){const sg=ctx.createRadialGradient(sx,sy,0,sx,sy,R0);sg.addColorStop(0,low?`rgba(255,150,50,${ga})`:`rgba(255,214,90,${ga*.8})`);sg.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=sg;ctx.fillRect(0,0,W,y0)}
+    if((env.wx==='clear'||env.wx==='thin')&&env.e>-1&&sx>-20&&sx<W+20){const sr=low?14:11,dg=ctx.createRadialGradient(sx,sy,0,sx,sy,sr);dg.addColorStop(0,'#fff59a');dg.addColorStop(.45,'#ffd21f');dg.addColorStop(1,'#ff8a14');ctx.fillStyle=dg;ctx.beginPath();ctx.arc(sx,sy,sr,0,7);ctx.fill();ctx.strokeStyle='rgba(255,140,20,.55)';ctx.lineWidth=2;ctx.stroke()}}
   if(env.moon&&env.moon.el>-1){const mo=env.moon,mx=W/2+sd(mo.az-view.hd)*sc,my=Math.max(58,y0-mo.el*sc),mr=12;
     if(mx>-30&&mx<W+30){const dim={clear:1,thin:.8,cloud:.35,rain:.12,fog:.3}[env.wx]??1,day=env.e>5?Math.max(.55,1-env.e/60):1;
       ctx.save();ctx.globalAlpha=dim*day;
