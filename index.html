@@ -40,7 +40,8 @@ input[type=range]{padding:0;accent-color:var(--acc)}
 main{max-width:1240px;margin:0 auto;padding:16px clamp(16px,4vw,32px) 40vh;display:grid;gap:20px;position:relative;z-index:1}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;backdrop-filter:blur(6px)}
-#radar{width:100%;aspect-ratio:1;display:block}
+#radar{width:calc(100% + 16px);margin-inline:-8px;aspect-ratio:1;display:block}
+@media(max-width:600px){main{padding-inline:12px}}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}
 label{font-size:13px;color:var(--mut);display:block}
 .kv{display:grid;grid-template-columns:minmax(0,1fr);gap:0;font-variant-numeric:tabular-nums}
@@ -665,7 +666,7 @@ function drawRadar(){
   const cv=$('radar'),dpr=devicePixelRatio||1,W=cv.clientWidth;if(!W)return;
   if(cv.width!==Math.round(W*dpr)){cv.width=cv.height=Math.round(W*dpr)}
   const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,W);
-  const dk=dark(),c=W/2,rr=W/2-22,rg=S.range,ink=dk?'#e8ecf4':'#1a2131',mut=dk?'#56607a':'#c9c1b3';
+  const dk=dark(),c=W/2,rr=W/2-18,rg=S.range,ink=dk?'#e8ecf4':'#1a2131',mut=dk?'#56607a':'#c9c1b3';
   const pt=(b,d)=>{const t=rad(b-S.hd);const r=d/rg*rr;return [c+r*Math.sin(t),c-r*Math.cos(t)]};
   ctx.fillStyle=dk?'#141b2c':'#f4efe6';ctx.beginPath();ctx.arc(c,c,rr,0,7);ctx.fill();
   if(S.showMap!=='none'&&DEM){const m=reliefMap();if(m){ctx.save();ctx.beginPath();ctx.arc(c,c,rr,0,7);ctx.clip();ctx.translate(c,c);ctx.rotate(-rad(S.hd));ctx.globalAlpha=dk?.75:.9;ctx.drawImage(m,-rr,-rr,2*rr,2*rr);ctx.restore()}}
