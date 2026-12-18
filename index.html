@@ -932,19 +932,23 @@ document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textar
 /* GPS */
 let wid=null;
 function stopGps(){if(wid!==null){navigator.geolocation.clearWatch(wid);wid=null;$('bGps').textContent='GPSで現在地'}}
+function gpsOk(p){
+  const c=p.coords;Object.assign(S,{lat:c.latitude,lon:c.longitude,acc:c.accuracy,src:'GPS',addr:null});
+  if(c.altitude!=null)S.alt=c.altitude;
+  $('bGps').textContent='GPS停止';compute();
+  msg((c.altitude==null?'GPSで測位中です。標高が取得できないため、必要に応じて標高を手入力してください。':'GPSで測位中です。')+(c.accuracy>200?'（誤差 約'+Math.round(c.accuracy)+' m。屋外で再測位すると精度が上がります）':''))}
+function gpsWatch(hi){
+  wid=navigator.geolocation.watchPosition(gpsOk,err=>{
+    if(wid===null)return;
+    if(hi&&err.code!==1){navigator.geolocation.clearWatch(wid);wid=null;msg('高精度の測位ができないため、簡易測位に切り替えています…');gpsWatch(false);return}
+    stopGps();msg('位置情報を取得できませんでした('+(err.code===1?(framed?'この埋め込み画面ではブラウザが位置情報を遮断しています':'位置情報の許可がありません。ブラウザのサイト設定で許可してください'):'測位失敗・屋外でお試しください')+')。GPSはHTTPSの独立ページでのみ使えます。ここでは地点を選ぶか座標を入力してください。',1)},
+    {enableHighAccuracy:hi,maximumAge:hi?0:30000,timeout:hi?15000:30000})}
 $('bGps').onclick=()=>{
   if(wid!==null){stopGps();msg('GPSを停止しました。');return}
   if(!navigator.geolocation){msg('この端末・ブラウザは位置情報に対応していません。地点を選ぶか座標を入力してください。',1);return}
-  msg('現在地を取得しています…');
-  try{
-    wid=navigator.geolocation.watchPosition(p=>{
-      const c=p.coords;Object.assign(S,{lat:c.latitude,lon:c.longitude,acc:c.accuracy,src:'GPS',addr:null});
-      if(c.altitude!=null)S.alt=c.altitude;
-      $('bGps').textContent='GPS停止';compute();
-      msg(c.altitude==null?'GPSで測位中です。標高が取得できないため、必要に応じて標高を手入力してください。':'GPSで測位中です。');
-    },err=>{stopGps();msg('位置情報を取得できませんでした('+(err.code===1?(framed?'この埋め込み画面ではブラウザが位置情報を遮断しています':'位置情報の許可がありません。ブラウザのサイト設定で許可してください'):'測位失敗')+')。GPSはHTTPSの独立ページでのみ使えます。ここでは地点を選ぶか座標を入力してください。',1)},
-    {enableHighAccuracy:true,maximumAge:5000,timeout:20000});
-  }catch(e){stopGps();msg('位置情報を利用できない表示環境です。地点を選ぶか座標を入力してください。',1)}
+  msg('現在地を取得しています…（許可の確認が出たら「許可」を選んでください）');
+  $('bGps').textContent='測位中…（タップで中止）';
+  try{gpsWatch(true)}catch(e){stopGps();msg('位置情報を利用できない表示環境です。地点を選ぶか座標を入力してください。',1)}
 };
 
 /* Compass */
