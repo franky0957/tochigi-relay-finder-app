@@ -127,8 +127,8 @@ new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:no
         <div><label for="pre">地点を選ぶ</label><select id="pre"></select></div>
       </div>
       <div class="row" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-        <div><label for="iLat">緯度</label><input id="iLat" inputmode="decimal"></div>
-        <div><label for="iLon">経度</label><input id="iLon" inputmode="decimal"></div>
+        <div><label for="iLat">緯度 度.分.秒</label><input id="iLat" inputmode="decimal"></div>
+        <div><label for="iLon">経度 度.分.秒</label><input id="iLon" inputmode="decimal"></div>
         <div><label for="iAlt">標高 m</label><input id="iAlt" inputmode="decimal"></div>
       </div>
       <div class="row" style="grid-template-columns:1fr"><div><label for="iAnt">受信アンテナ（UHF）</label><select id="iAnt"><option value="0">基準ダイポール（利得0dBd）</option><option value="14" selected>八木 14素子（6.8〜10.5dBd・ch依存）</option><option value="20">八木 20素子（約12dBd）</option><option value="x">手動（利得を直接入力）</option></select></div></div>
@@ -706,10 +706,16 @@ function renderTables(){
   $('thE').textContent='電界強度(概算・受信高'+S.rh+'m)・高い順';
   $('tSt').tBodies[0].innerHTML=T.map(s=>{const [lb,cl]=lvl(s.eJ),w=s.e==null?0:Math.max(0,Math.min(100,(s.e-10)/70*100));return `<tr data-b="${s.b}"${s.los?'':' style="opacity:.55"'}><td><b>${esc(s.n)}</b>${s.ch?' '+esc(s.ch)+'ch':''}<small class="sp">${spec(s).split('・').map(t=>`<span style="white-space:nowrap">${esc(t)}</span>`).join(' ')}</small><small class="mm">${esc((s.memo||'').replace(/^出力[\d.]+W\/ERP[\d.]+W\/[HV]偏波\/?/,''))}</small></td><td>${dir16(s.b)}<small>${s.b.toFixed(1)}°</small></td><td>${s.d.toFixed(1)} km<small>${s.a.toFixed(2)}°</small></td><td><b style="color:${ecol(s.e)}">${s.e==null?'—':s.e.toFixed(0)+' dBμV/m'}</b><small><b style="color:${ecol(s.e)};font-weight:700">${lb}</b>・${s.los?'見通しあり':'山影の可能性 -'+s.loss.toFixed(0)+'dB'}</small>${s.vt==null?'':`<small>端子電圧 ${s.vt.toFixed(1)} dBμV</small>`}${S.showCalc&&s.fs!=null?`<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(42,125,58,.12);font-size:12px;line-height:1.55;color:var(--ink)"><b>計算根拠(dB)</b><br>自由空間 ${s.fs.toFixed(1)}<br>− 回折損失 ${s.loss.toFixed(1)}<br>${s.hc<0?'−':'+'} 大地反射補正 ${Math.abs(s.hc).toFixed(1)}（送信地上高 ${s.h1.toFixed(0)}m・受信高 ${S.rh}m）<br>${s.gn<0?'−':'+'} 利得−ケーブル損失 ${Math.abs(s.gn).toFixed(1)}${s.pl?`<br>− 送信アンテナ指向特性 ${s.pl.toFixed(1)}（水平 ${s.hl.toFixed(1)}・垂直 ${s.vl.toFixed(1)}／俯角 ${s.dep.toFixed(1)}°）`:''}<br>＝ <b>${s.e.toFixed(1)} dBμV/m</b><br>＋ 20log(λ/π) ${(20*Math.log10((300/s.fq)/Math.PI)).toFixed(1)}<br>− 整合損 6.0<br>＝ <b>端子電圧 ${s.vt.toFixed(1)} dBμV</b></div>`:''}<i class="bar"><i style="width:${w}%" class="${cl}"></i></i></td></tr>`}).join('');
 }
+/* 緯度経度: 度.分.秒 表記（例 36.34.13）。10進数も入力可 */
+function fmtDMS(v){let t=Math.round(Math.abs(v)*3600),d=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return d+'.'+String(m).padStart(2,'0')+'.'+String(s).padStart(2,'0')}
+function parseCoord(t){t=String(t||'').trim().replace(/[°′″'"゜]/g,'.').replace(/\.+$/,'').replace(/\.{2,}/g,'.');
+  const m=t.match(/^(\d+)\.(\d{1,2})\.(\d{1,2}(?:\.\d+)?)$/);
+  if(m)return +m[1]+(+m[2])/60+(+m[3])/3600;
+  return parseFloat(t)}
 function renderPos(){
   const ns=T[0];
-  $('pos').innerHTML=`<dt>測位</dt><dd>${esc(S.src)}${S.acc?` (±${Math.round(S.acc)} m)`:''}</dd><dt>緯度・経度</dt><dd>${S.lat.toFixed(5)}, ${S.lon.toFixed(5)}</dd><dt>標高</dt><dd>${Math.round(S.alt)} m${DEM?' (地形 '+Math.round(S.gnd)+' m)':''}</dd>`+(ns?`<dt>電界強度が最も高い局</dt><dd>${esc(ns.n)} ・ ${ns.e==null?'—':ns.e.toFixed(0)+' dBμV/m'} ・ ${dir16(ns.b)} ${ns.b.toFixed(0)}° ・ ${ns.d.toFixed(1)} km</dd>`:'');
-  $('iLat').value=S.lat.toFixed(5);$('iLon').value=S.lon.toFixed(5);$('iAlt').value=Math.round(S.alt);
+  $('pos').innerHTML=`<dt>測位</dt><dd>${esc(S.src)}${S.acc?` (±${Math.round(S.acc)} m)`:''}</dd><dt>緯度・経度</dt><dd>${fmtDMS(S.lat)}, ${fmtDMS(S.lon)}</dd><dt>標高</dt><dd>${Math.round(S.alt)} m${DEM?' (地形 '+Math.round(S.gnd)+' m)':''}</dd>`+(ns?`<dt>電界強度が最も高い局</dt><dd>${esc(ns.n)} ・ ${ns.e==null?'—':ns.e.toFixed(0)+' dBμV/m'} ・ ${dir16(ns.b)} ${ns.b.toFixed(0)}° ・ ${ns.d.toFixed(1)} km</dd>`:'');
+  $('iLat').value=fmtDMS(S.lat);$('iLon').value=fmtDMS(S.lon);$('iAlt').value=Math.round(S.alt);
 }
 function msg(t,w){const m=$('msg');m.textContent=t;m.className='msg'+(w?' warn':'')}
 
@@ -888,13 +894,13 @@ function renderMemo(){
   const pol=s=>(/([HV])偏波/.exec(s.memo||'')||[])[1]||'-';
   const line=s=>'  '+s.n+(s.ch?' '+s.ch+'ch':'')+' '+pol(s)+'偏波 '+dir16(s.b)+' '+s.b.toFixed(0)+'° '+s.d.toFixed(1)+'km '+(s.e==null?'-':s.e.toFixed(0))+'dBμV/m(端子電圧 '+(s.vt==null?'-':s.vt.toFixed(1))+'dBμV)'+(s.los?'':' (山影 -'+s.loss.toFixed(0)+'dB)');
   const a=TA.filter(s=>s.los&&s.eJ!=null&&s.eJ>=55),b=TA.filter(s=>!s.los&&s.eJ!=null&&s.eJ>=55);
-  el.value=['【受信相談メモ】','場所: '+(S.addr||S.src),'座標: '+S.lat.toFixed(5)+', '+S.lon.toFixed(5)+' / 地形標高 '+Math.round(S.gnd||S.alt)+'m','計算条件: 受信点高 '+S.rh+'m / '+($('iAnt').value==='x'?'アンテナ利得 '+S.gain+'dBd':$('iAnt').selectedOptions[0].textContent.replace(/（.*）/,'')+' 利得'+(S.ant==='14'?'6.8〜10.5(ch依存)':S.gain)+'dBd')+'(各局の方向へアンテナを向けた場合) / ケーブル損失 '+S.fd+'dB','',
+  el.value=['【受信相談メモ】','場所: '+(S.addr||S.src),'座標: '+fmtDMS(S.lat)+', '+fmtDMS(S.lon)+' / 地形標高 '+Math.round(S.gnd||S.alt)+'m','計算条件: 受信点高 '+S.rh+'m / '+($('iAnt').value==='x'?'アンテナ利得 '+S.gain+'dBd':$('iAnt').selectedOptions[0].textContent.replace(/（.*）/,'')+' 利得'+(S.ant==='14'?'6.8〜10.5(ch依存)':S.gain)+'dBd')+'(各局の方向へアンテナを向けた場合) / ケーブル損失 '+S.fd+'dB','',
    '見通しのある局（55dBμV/m以上・強い順）:',a.length?a.map(line).join('\n'):'  なし','',
    '山影となる局（55dBμV/m以上・回折損失を加味）:',b.length?b.map(line).join('\n'):'  なし','',
    '※町丁目の代表点による概算値です。建物・樹木の影響は含みません。最終判断は現地測定でご確認ください。'].join('\n')}
 $('bMemo').onclick=async()=>{const el=$('memo');try{await navigator.clipboard.writeText(el.value);msg('相談メモをコピーしました。')}catch(e){el.focus();el.select();msg('メモを選択しました。端末のコピー操作でコピーしてください。',1)}};
-$('bSet').onclick=()=>{const la=parseFloat($('iLat').value),lo=parseFloat($('iLon').value),al=parseFloat($('iAlt').value);
-  if(!(la>20&&la<46&&lo>122&&lo<154)){msg('緯度・経度の値を確認してください(日本国内の10進数)。地図アプリの「36.56, 139.89」形式は緯度欄に貼り付けると自動で分かれます。',1);return}
+$('bSet').onclick=()=>{const la=parseCoord($('iLat').value),lo=parseCoord($('iLon').value),al=parseFloat($('iAlt').value);
+  if(!(la>20&&la<46&&lo>122&&lo<154)){msg('緯度・経度の値を確認してください(日本国内の10進数)。「36.34.13,139.53.09」形式(度.分.秒)や10進数は、緯度欄に貼り付けると自動で分かれます。',1);return}
   stopGps();Object.assign(S,{lat:la,lon:lo,alt:isFinite(al)?al:S.alt,src:'手動(座標入力)',addr:null,acc:null});compute();msg('入力した座標を使用しています。')};
 const ANT={'0':0,'14':10.5,'20':12};
 $('iAnt').onchange=e=>{const v=e.target.value;S.ant=v;if(v!=='x'){S.gain=ANT[v];$('iGn').value=v==='14'?'6.8〜10.5':S.gain}compute()};
@@ -1017,7 +1023,7 @@ new MutationObserver(()=>{dirty=true;drawBg()}).observe(document.documentElement
 document.fonts&&document.fonts.ready.then(()=>{dirty=true});
 let framed=false;try{framed=window.self!==window.top}catch(e){framed=true}
 if(framed)msg('この表示(Claudeの埋め込み画面)ではGPS・コンパスがブラウザにより遮断されます。地点の選択、または座標の貼り付けで使えます。GPSを使うには、HTTPSの独立ページとして公開してください。',1);
-$('iLat').addEventListener('input',e=>{const m=e.target.value.match(/(-?\d+\.\d+)\s*[,、\s]\s*(-?\d+\.\d+)/);if(m){e.target.value=m[1];$('iLon').value=m[2]}});
+$('iLat').addEventListener('input',e=>{const m=e.target.value.match(/(-?\d+(?:\.\d+){1,3})\s*[,、\s]\s*(-?\d+(?:\.\d+){1,3})/);if(m){e.target.value=m[1];$('iLon').value=m[2]}});
 showTa();packState();compute();drawBg();loop();
 (()=>{const m0=$('msg').textContent;msg('地形データ(標高メッシュ)を読み込み中…');
   const ld=(u,w,h)=>new Promise((ok,ng)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(im,0,0);
