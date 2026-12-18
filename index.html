@@ -380,15 +380,15 @@ function drawScene(cv,view,opt){
   {const [lit,shade]=cloudCols(env),amul=dk?.6:1;
     if(env.wx!=='fog'){
       // wispy cirrus
-      const nci=env.wx==='clear'?5:env.wx==='thin'?11:0;
+      const nci=env.wx==='clear'?2:env.wx==='thin'?7:0;
       ctx.lineCap='round';
       for(let q=0;q<nci;q++){const c=CLD[q],x=W/2+sd(c.az-view.hd)*sc,y=y0-(8+c.el*.9)*sc*.9,len=(160+c.s*220)*(W/420+.6);if(x<-len||x>W+len)continue;
         for(let j=0;j<7;j++){ctx.strokeStyle=`rgba(${lit},${(.05+.05*((j+q)%3))*amul*(env.wx==='thin'?1.5:1)})`;ctx.lineWidth=1+(j%3)*1.4;ctx.beginPath();ctx.moveTo(x-len/2,y+j*3.2-8);ctx.quadraticCurveTo(x-len*.1,y-len*.05+j*2.2-8,x+len/2,y+len*.05+j*3.5-8);ctx.stroke()}}
       // veil for overcast
       if(env.cn>.5){const vg=ctx.createLinearGradient(0,0,0,y0);vg.addColorStop(0,`rgba(${shade},${.38*env.cn})`);vg.addColorStop(.6,`rgba(${mixa(shade,lit,.5)},${.22*env.cn})`);vg.addColorStop(1,`rgba(${lit},${.12*env.cn})`);ctx.fillStyle=vg;ctx.fillRect(0,0,W,y0)}
       // cumulus sprites
-      const nc=env.wx==='clear'?7:env.wx==='thin'?9:env.wx==='cloud'?20:24,list=CLD.slice(0,nc).sort((p,q)=>p.el-q.el),ga=(env.wx==='clear'?.95:env.wx==='thin'?.7:.92)*amul;
-      for(const c of list){const x=W/2+sd(c.az-view.hd)*sc,el=c.el;if(el<2&&env.wx==='clear')continue;
+      const nc=env.wx==='clear'?3:env.wx==='thin'?6:env.wx==='cloud'?20:24,list=CLD.slice(0,nc).sort((p,q)=>p.el-q.el),ga=(env.wx==='clear'?.95:env.wx==='thin'?.7:.92)*amul;
+      for(const c of list){const x=W/2+sd(c.az-view.hd)*sc,el=c.el;if(el<2&&env.wx==='clear')continue;if((env.wx==='clear'||env.wx==='thin')&&env.e>-1&&Math.abs(sd(c.az-env.az))<32&&Math.abs(el-env.e)<26)continue;
         const w=(150+c.s*260)*(W/420+.6)*(.45+Math.min(1,el/35)*.75)*(env.cn>.5?1.5:1),sy=.35+.65*Math.min(1,el/30),h=w*.56*sy,y=y0-el*sc*.9;
         if(x<-w||x>W+w)continue;ctx.globalAlpha=ga;ctx.drawImage(cloudSprite(c.v,lit,shade),x-w/2,y-h*.75,w,h);ctx.globalAlpha=1}}
   }
