@@ -112,7 +112,7 @@ new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:no
           <select id="rng"><option value="20">20 km</option><option value="40">40 km</option><option value="60" selected>60 km</option><option value="120">120 km</option></select></div>
         <div><label for="hdgR">方位(手動)</label><input id="hdgR" type="range" min="0" max="359" value="315"></div>
       </div>
-      <div class="row" style="grid-template-columns:1fr;margin-top:8px"><div><label for="mapSel">背景地図</label><select id="mapSel"><option value="gsi" selected>国土地理院の地図（淡色）＋陰影起伏</option><option value="gsip">国土地理院の地図（淡色）のみ</option><option value="relief">陰影起伏図（標高データ）</option><option value="none">なし</option></select></div></div>
+      <div class="row" style="grid-template-columns:minmax(0,1fr) auto;align-items:end;margin-top:8px"><div><label for="mapSel">背景地図</label><select id="mapSel"><option value="gsi" selected>国土地理院の地図（淡色）＋陰影起伏</option><option value="gsip">国土地理院の地図（淡色）のみ</option><option value="relief">陰影起伏図（標高データ）</option><option value="none">なし</option></select></div><button id="bLight" class="on" aria-pressed="true" style="min-width:104px">ライト ON</button></div>
       <p class="note" id="legend"><span style="color:light-dark(#1f6b3a,#7fd3a2)">▲</span> 山(見えるもの)　<span style="color:#6b7389">▲</span> 隠れる山　<span style="color:#1e8a4c">■</span> 中継局(電界60以上)　<span style="color:#e07800">■</span> 48〜59　<span style="color:#6b7389">■</span> 48未満　<span style="color:#d9381e">●</span> 現在地　中継局名の数字は電界強度(dBμV/m)　背景は選択した地図(陰影起伏図の緑=低地、茶=山地、白=高所。地理院タイルは出典：国土地理院)</p>
     </div>
     <div class="card">
@@ -273,7 +273,7 @@ function applyPack(p,save){
   return DEF_ST.length}
 try{const p=JSON.parse(localStorage.getItem(PK));if(p)applyPack(p,false);else{const s=JSON.parse(localStorage.getItem(LS));if(Array.isArray(s)&&s.length)ST=s}}catch(e){}
 
-const S={lat:36.559,lon:139.8985,alt:110,src:'手動(宇都宮駅)',acc:null,hd:315,tgt:315,pitch:0,rh:4,wx:'clear',tm:null,env:null,fov:80,showSt:true,showMap:'gsi',showNl:false,showCalc:false,gain:10.5,ant:'14',fd:0,decl:-7.4,cmp:false,range:60};
+const S={lat:36.559,lon:139.8985,alt:110,src:'手動(宇都宮駅)',acc:null,hd:315,tgt:315,pitch:0,rh:4,wx:'clear',tm:null,env:null,fov:80,showSt:true,showMap:'gsi',light:true,showNl:false,showCalc:false,gain:10.5,ant:'14',fd:0,decl:-7.4,cmp:false,range:60};
 let P=[],T=[],TA=[],dirty=true;
 const $=id=>document.getElementById(id);
 const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
@@ -671,7 +671,11 @@ function drawRadar(){
   const dk=dark(),c=W/2,rr=W/2-18,rg=S.range,ink=dk?'#e8ecf4':'#1a2131',mut=dk?'#56607a':'#c9c1b3';
   const pt=(b,d)=>{const t=rad(b-S.hd);const r=d/rg*rr;return [c+r*Math.sin(t),c-r*Math.cos(t)]};
   ctx.fillStyle=dk?'#141b2c':'#f4efe6';ctx.beginPath();ctx.arc(c,c,rr,0,7);ctx.fill();
-  if(S.showMap!=='none'&&DEM){const m=reliefMap();if(m){ctx.save();ctx.beginPath();ctx.arc(c,c,rr,0,7);ctx.clip();ctx.translate(c,c);ctx.rotate(-rad(S.hd));ctx.globalAlpha=dk?.75:.9;ctx.drawImage(m,-rr,-rr,2*rr,2*rr);ctx.restore()}}
+  const LT=S.light&&S.showMap!=='none'&&DEM;
+  if(LT){ctx.fillStyle='#0d1424';ctx.beginPath();ctx.arc(c,c,rr,0,7);ctx.fill();
+    const g=ctx.createRadialGradient(c,c-rr*.22,0,c,c-rr*.1,rr*1.05);g.addColorStop(0,'rgba(255,250,225,1)');g.addColorStop(.45,'rgba(255,238,185,.95)');g.addColorStop(.8,'rgba(255,214,130,.7)');g.addColorStop(1,'rgba(190,150,90,.45)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(c,c,rr,0,7);ctx.fill()}
+  if(S.showMap!=='none'&&DEM){const m=reliefMap();if(m){ctx.save();ctx.beginPath();ctx.arc(c,c,rr,0,7);ctx.clip();ctx.translate(c,c);ctx.rotate(-rad(S.hd));if(LT){ctx.globalCompositeOperation='multiply';ctx.globalAlpha=.92}else ctx.globalAlpha=dk?.75:.9;ctx.drawImage(m,-rr,-rr,2*rr,2*rr);ctx.restore()}}
   ctx.fillStyle='rgba(217,56,30,.16)';ctx.beginPath();ctx.moveTo(c,c);ctx.arc(c,c,rr,rad(-90-S.fov/2),rad(-90+S.fov/2));ctx.closePath();ctx.fill();
   ctx.strokeStyle=mut;ctx.lineWidth=1;ctx.fillStyle=dk?'#9aa5bb':'#5a6478';ctx.font='11px "Zen Kaku Gothic New",sans-serif';ctx.textAlign='left';
   for(let i=1;i<=4;i++){ctx.beginPath();ctx.arc(c,c,rr*i/4,0,7);ctx.stroke();{const t=Math.round(rg*i/4)+'km';ctx.lineWidth=3;ctx.strokeStyle=dk?'rgba(14,19,32,.85)':'rgba(255,255,255,.9)';ctx.strokeText(t,c+3,c-rr*i/4+12);ctx.fillStyle=dk?'#c6cfe0':'#33405a';ctx.fillText(t,c+3,c-rr*i/4+12);ctx.lineWidth=1}}
@@ -919,6 +923,7 @@ $('hdgR').oninput=e=>{if(S.cmp)stopCmp();S.hd=S.tgt=+e.target.value;dirty=true};
 $('bIn').onclick=()=>{S.fov=Math.max(15,S.fov/1.5);dirty=true};
 $('bOut').onclick=()=>{S.fov=Math.min(150,S.fov*1.5);dirty=true};
 $('bCalc').onclick=e=>{S.showCalc=!S.showCalc;const b=e.currentTarget;b.classList.toggle('on',S.showCalc);b.setAttribute('aria-pressed',S.showCalc);b.textContent=S.showCalc?'計算根拠を隠す':'計算根拠を表示';renderTables();if(S.showCalc){msg('各局の計算根拠を「受信局の方向」の表に表示しました。');$('tSt').scrollIntoView({behavior:'smooth',block:'start'})}else msg('計算根拠を非表示にしました。')};
+$('bLight').onclick=e=>{S.light=!S.light;const b=e.currentTarget;b.classList.toggle('on',S.light);b.setAttribute('aria-pressed',S.light);b.textContent='ライト '+(S.light?'ON':'OFF');dirty=true;try{drawRadar()}catch(_){}};
 $('bNl').onclick=e=>{S.showNl=!S.showNl;e.currentTarget.classList.toggle('on',S.showNl);e.currentTarget.setAttribute('aria-pressed',S.showNl);compute()};
 $('mapSel').onchange=e=>{const v=e.target.value;S.showMap=v==='gsip'?'gsip':v;RM=null;dirty=true};
 $('bSt').onclick=e=>{S.showSt=!S.showSt;e.currentTarget.classList.toggle('on',S.showSt);e.currentTarget.setAttribute('aria-pressed',S.showSt);dirty=true};
