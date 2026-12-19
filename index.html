@@ -662,16 +662,9 @@ function drawPano(){
       let km=-1;if(sk2){for(let k=0;k<sk2.B;k++)if(sk2.cd[k]<kd-0.3)km=k}
       const blk2=(sk2&&km>=0)?skyAng(sk2,km,kb):-99;
       if(at>blk2+0.02){
-        const x=W/2+sd(kb-S.hd)*sc,yb=Y(Math.max(ab,blk2<ab?ab:Math.min(ab,at-0.05))),yt=Y(at),hh=Math.max(yb-yt,10),wb=Math.max(7,45/(kd*1000)*(180/Math.PI)*sc);
-        const dk2=dark(),fogK=Math.min(.5,kd/60);
-        ctx.save();ctx.globalAlpha=1-fogK*.5;
-        ctx.fillStyle=dk2?'#7c879c':'#dcd7ca';ctx.fillRect(x-wb/2,yt,wb,hh);
-        ctx.fillStyle=dk2?'rgba(10,16,30,.35)':'rgba(70,64,50,.22)';ctx.fillRect(x+wb*.18,yt,wb*.32,hh);
-        if(hh>=26){ctx.strokeStyle=dk2?'rgba(210,225,255,.35)':'rgba(60,70,95,.38)';ctx.lineWidth=1;for(let i=1;i<15;i++){const yy=yt+hh*i/15;ctx.beginPath();ctx.moveTo(x-wb/2,yy);ctx.lineTo(x+wb/2,yy);ctx.stroke()}}
-        ctx.fillStyle=dk2?'#5b667b':'#b9b3a4';ctx.fillRect(x-wb*.28,yt-Math.max(2,hh*.035),wb*.56,Math.max(2,hh*.035));
-        ctx.strokeStyle='#8a8f99';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,yt-Math.max(2,hh*.035));ctx.lineTo(x,yt-Math.max(5,hh*.12));ctx.stroke();
-        ctx.fillStyle='#ff4040';ctx.beginPath();ctx.arc(x,yt-Math.max(5,hh*.12),1.4,0,7);ctx.fill();
-        ctx.restore();
+        const x=W/2+sd(kb-S.hd)*sc,yb=Y(Math.max(ab,blk2<ab?ab:Math.min(ab,at-0.05))),yt=Y(at),hh=Math.max(yb-yt,10),vxe=Math.max(1,Math.min(6,hh/Math.max(1e-6,(at-ab)*sc))),wb=Math.max(9,45/(kd*1000)*(180/Math.PI)*sc*vxe);
+        const fogK=Math.min(.5,kd/60),nv=S.env&&S.env.e<-3,sunL=S.env?sd(S.env.az-kb)>0:true;
+        ctx.save();drawKencho(ctx,x,yb,hh,wb,dark(),sunL,nv,fogK*.6,1234);ctx.restore();
         ctx.font='bold 12px "Zen Kaku Gothic New",sans-serif';const txt='栃木県庁舎 '+KC.h.toFixed(1)+'m '+(kd<10?kd.toFixed(1):Math.round(kd))+'km',tw=ctx.measureText(txt).width+12,ly=Math.min(H-50,yb+16);
         ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,yb);ctx.lineTo(x,ly-10);ctx.stroke();
         ctx.fillStyle='#8a3b12';ctx.beginPath();ctx.roundRect(x-tw/2,ly-10,tw,21,5);ctx.fill();
@@ -901,6 +894,49 @@ function drawTower(c,x,yb,yt,dk){
   c.restore()}
 
 /* 一般局の鉄塔: 赤本の送信柱形式・鉄塔高さに基づく簡易図 (sq=四角鉄塔, tri=三角鉄塔, id=iD鉄塔, tm=TM型, ntt=NTT鉄塔, pz=パンザマスト, pole=鉄柱) */
+/* 栃木県庁舎(本館15階・東館・昭和館)の外観描画 */
+function drawKencho(c,x,yb,hh,wb,dk,sunL,night,fog,seed){
+  const lerp=(a,b,t)=>Math.round(a+(b-a)*t),mixc=(p,q,t)=>p.map((v,i)=>lerp(v,q[i],t));
+  const hz=dk?[44,70,70]:[196,214,216],tone=(rgb)=>`rgb(${mixc(rgb,hz,fog).join(',')})`;
+  const dkf=dk||night?.55:1,sc=v=>v.map(a=>Math.round(a*dkf));
+  const wall=sc([212,202,184]),wallS=sc([160,150,134]),glass=sc([88,108,132]),shelf=sc([238,238,232]);
+  const U=hh/81.8;                       // px per metre
+  const tw=wb,tx=x-tw/2,th=hh;           // tower
+  const pw=tw*1.55,ph=U*21;              // low podium (県民ロビー5層)
+  const ew=tw*1.15,eh=U*31.6;            // 東館 31.59m
+  const sw=tw*.85,sh=U*15;               // 昭和館(低層)
+  const block=(bx,bw,bh,col,colS,fl,win)=>{
+    const top=yb-bh,g=c.createLinearGradient(bx,0,bx+bw,0);
+    g.addColorStop(0,tone(sunL?col:colS));g.addColorStop(1,tone(sunL?colS:col));
+    c.fillStyle=g;c.fillRect(bx,top,bw,bh);
+    const fh=bh/fl;
+    if(fh>=2.2){ // 階層: 窓帯とライトシェルフ
+      for(let i=0;i<fl;i++){const y0=top+i*fh;
+        c.fillStyle=tone(glass);c.globalAlpha=.88;c.fillRect(bx+bw*.04,y0+fh*.30,bw*.92,fh*.48);c.globalAlpha=1;
+        c.fillStyle=tone(shelf);c.fillRect(bx,y0+fh*.18,bw,Math.max(.8,fh*.1));
+        c.fillStyle='rgba(30,30,30,.18)';c.fillRect(bx,y0+fh*.28,bw,Math.max(.6,fh*.05))}
+      if(bw>=26){c.strokeStyle=tone(wallS);c.globalAlpha=.55;c.lineWidth=1;const n=Math.round(bw/(U*3.2));for(let k=1;k<n;k++){const xx=bx+bw*k/n;c.beginPath();c.moveTo(xx,top);c.lineTo(xx,top+bh);c.stroke()}c.globalAlpha=1}
+      if(night){let r=seed;const rnd=()=>(r=(Math.imul(r,1103515245)+12345)>>>0)/4294967296;
+        c.fillStyle='rgba(255,226,140,.9)';const n=Math.max(4,Math.round(bw/(U*3.2)));
+        for(let i=0;i<fl;i++)for(let k=0;k<n;k++)if(rnd()<.55)c.fillRect(bx+bw*(.04+.92*k/n)+1,top+i*fh+fh*.32,Math.max(1,bw*.92/n-2),fh*.42)}
+    }else{ // 遠景: 横縞のみ
+      c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=1;for(let i=1;i<fl;i++){const y=top+i*fh;c.beginPath();c.moveTo(bx,y);c.lineTo(bx+bw,y);c.stroke()}
+      c.fillStyle='rgba(60,80,110,.22)';c.fillRect(bx+bw*.06,top,bw*.88,bh)}
+    c.strokeStyle='rgba(0,0,0,.28)';c.lineWidth=1;c.strokeRect(bx+.5,top+.5,bw-1,bh-1)};
+  block(x-pw/2-sw*.62,sw,sh,wall,wallS,4);                 // 昭和館(左)
+  block(x+tw/2-tw*.1,ew,eh,wall,wallS,8);                  // 東館(右)
+  block(x-pw/2,pw,ph,wall,wallS,5);                         // 低層部
+  block(tx,tw,th,wall,wallS,15);                            // 本館15階
+  // 高層部の光庭(外部吹抜け): 上部に暗い凹み
+  const lcx=x-tw*.14,lcw=tw*.28,lct=yb-th+th*.12,lch=th*.22;
+  c.fillStyle='rgba(20,30,45,.55)';c.fillRect(lcx,lct,lcw,lch);
+  c.strokeStyle=tone(shelf);c.lineWidth=1;c.strokeRect(lcx+.5,lct+.5,lcw-1,lch-1);
+  // 屋上: 機械室・塔屋・航空障害灯
+  const rh=Math.max(2,th*.04);
+  c.fillStyle=tone(sc([176,170,158]));c.fillRect(x-tw*.30,yb-th-rh,tw*.60,rh);
+  c.fillStyle=tone(sc([150,146,138]));c.fillRect(x-tw*.12,yb-th-rh*1.9,tw*.24,rh*.9);
+  const mh=Math.max(5,th*.09);c.strokeStyle=dk||night?'#aab2c0':'#4a505c';c.lineWidth=1.2;c.beginPath();c.moveTo(x+tw*.1,yb-th-rh*1.9);c.lineTo(x+tw*.1,yb-th-rh*1.9-mh);c.stroke();
+  c.fillStyle='#ff4040';c.beginPath();c.arc(x+tw*.1,yb-th-rh*1.9-mh,Math.max(1.4,th*.014),0,7);c.fill()}
 function drawLattice(c,x,yb,yt,kind,dk){
   const h=yb-yt;if(h<2)return;c.save();
   const steel=dk?'#9aa3b2':'#6f7782',light=dk?'#c9d0dc':'#aab2bf';
