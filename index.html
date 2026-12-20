@@ -735,6 +735,19 @@ function drawPano(){
     ctx.globalAlpha=1;
     if(quads.length){ctx.font='bold 11px "Zen Kaku Gothic New",sans-serif';}
   }
+  // スポーツ施設
+  {const o5={lat:S.lat,lon:S.lon},ho5=Math.max(S.alt,S.gnd||0)+S.rh,sk5=S.sky,nv5=S.env&&S.env.e<-3,list5=[];
+    for(const f of STAD){const L5={lat:f.lat,lon:f.lon},d=dist(o5,L5);if(d<0.2||d>16)continue;const b=brg(o5,L5);if(Math.abs(sd(b-S.hd))>S.fov/2+1)continue;list5.push([d,b,f,L5])}
+    list5.sort((p,q)=>q[0]-p[0]);
+    for(const [d,b,f,L5] of list5){
+      const g=DEM?demAt(L5.lat,L5.lon):(S.gnd||0),ab=elev(d,ho5,g),at=elev(d,ho5,g+f.h);
+      let km=-1;if(sk5){for(let k=0;k<sk5.B;k++)if(sk5.cd[k]<d-0.3)km=k}
+      const bl=(sk5&&km>=0)?skyAng(sk5,km,b):-99;if(at<=bl-0.3)continue;
+      const x=W/2+sd(b-S.hd)*sc,yb=Y(ab),yt=Y(at),hh=Math.max(yb-yt,8),vxe=Math.max(1,Math.min(6,hh/Math.max(1e-6,(at-ab)*sc))),wb=Math.max(14,f.w/(d*1000)*(180/Math.PI)*sc*vxe);
+      ctx.save();drawStadium(ctx,x,yb,hh,wb,f.k,dark()||nv5,Math.min(.5,d/60)*.6);ctx.restore();
+      ctx.font='bold 11px "Zen Kaku Gothic New",sans-serif';const txt=f.n+' '+(d<10?d.toFixed(1):Math.round(d))+'km',tw=ctx.measureText(txt).width+10,ly=Math.min(H-52,yb+16);
+      ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,yb);ctx.lineTo(x,ly-9);ctx.stroke();
+      ctx.fillStyle='#5b3a8a';ctx.beginPath();ctx.roundRect(x-tw/2,ly-9,tw,18,4);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,x,ly+.5)}}
   // JR駅(栃木県内)
   {const o3={lat:S.lat,lon:S.lon},ho3=Math.max(S.alt,S.gnd||0)+S.rh,sk3=S.sky,nv3=S.env&&S.env.e<-3,rows3=[],cand3=[];
     for(const st of JRST){const L={lat:st[1],lon:st[2]},d=dist(o3,L);if(d<0.15||d>10)continue;const b=brg(o3,L);if(Math.abs(sd(b-S.hd))>S.fov/2+1)continue;cand3.push([d,b,st,L])}
@@ -977,6 +990,43 @@ function drawTower(c,x,yb,yt,dk){
   c.restore()}
 const TWG={"足尾":["pole",12.0],"足利":["sq",50.0],"足利月谷":["pz",14.0],"足利名草":["sq",28.0],"足利西宮":["id",14.0],"足利五十部":["sq",24.5],"今市":["id",20.0],"岩舟":["tm",10.5],"鹿沼":["id",14.0],"鹿沼板荷":["id",14.0],"上河内":["sq",25.0],"烏山神長":["pz",14.0],"烏山向田":["sq",17.5],"刈生田":["ntt",40],"閑馬":["pz",14.0],"閑馬宮内":["pz",14.0],"喜連川":["id",17.0],"鬼怒藤原":["pz",14.9],"葛生":["sq",12.0],"葛生仙波":["pz",14.9],"葛生牧町":["pz",14.9],"黒羽川上":["pz",14.0],"黒羽須賀川":["sq",24.5],"黒羽須賀川下":["pz",15.0],"黒羽中野内":["pz",14.0],"黒羽前田":["sq",21.0],"鴻野山":["sq",28.0],"塩谷船生":["sq",28.0],"中禅寺湖":["id",20.0],"都賀大柿":["sq",21.0],"栃木大森":["sq",21.0],"名草上町":["pz",14.0],"那須芦野":["pz",14.0],"那須伊王野":["sq",17.5],"那須稲沢":["id",14.0],"那須高原":["pole",3.0],"那須成沢":["pz",14.0],"那須寄居":["id",20.0],"日光清滝":["id",20.0],"日光所野":["sq",17.5],"日光広久保":["pz",14.0],"日光山口":["sq",24.5],"馬頭":["sq",17.0],"益子":["sq",24.5],"益子上大羽":["pz",14.9],"みかも山":["tm",10.5],"南那須志鳥":["pz",14.0],"矢板":["tri",11.0]};
 /* 一般局の鉄塔: 赤本の送信柱形式・鉄塔高さに基づく簡易図 (sq=四角鉄塔, tri=三角鉄塔, id=iD鉄塔, tm=TM型, ntt=NTT鉄塔, pz=パンザマスト, pole=鉄柱) */
+/* スポーツ施設(カンセキスタジアムとちぎ・グリーンスタジアム・栃木県総合運動公園)の外観描画 */
+const STAD=[{n:'カンセキスタジアムとちぎ',lat:36.51444,lon:139.8575,h:38,w:230,k:'kan'},{n:'ホンダヒート・グリーンスタジアム',lat:36.55667,lon:139.98667,h:52,w:240,k:'gs'},{n:'栃木県総合運動公園',lat:36.5104,lon:139.8606,h:30,w:150,k:'park'}];
+function drawStadium(c,x,yb,hh,wb,kind,dk,fog){
+  const hz=dk?[44,70,70]:[196,214,216],mx=(a,t)=>a.map((v,i)=>Math.round(v+(hz[i]-v)*t)),dkf=dk?.55:1;
+  const col=(rgb)=>`rgb(${mx(rgb.map(v=>Math.round(v*dkf)),fog).join(',')})`;
+  const L=x-wb/2,R=x+wb/2;c.save();
+  if(kind==='kan'){
+    const sh=hh*.62;                                   // スタンド(ボウル型)
+    let g=c.createLinearGradient(0,yb-sh,0,yb);g.addColorStop(0,col([150,152,158]));g.addColorStop(1,col([96,98,106]));
+    c.fillStyle=g;c.beginPath();c.moveTo(L,yb);c.lineTo(L+wb*.03,yb-sh*.55);c.lineTo(L+wb*.1,yb-sh);c.lineTo(R-wb*.1,yb-sh);c.lineTo(R-wb*.03,yb-sh*.55);c.lineTo(R,yb);c.closePath();c.fill();
+    c.fillStyle=col([70,74,84]);for(let i=0;i<4;i++){const yy=yb-sh*(.12+i*.2);c.fillRect(L+wb*.04,yy,wb*.92,Math.max(1,sh*.05))}
+    // 波打つS字膜屋根
+    const ry=yb-sh,rh=hh*.38,N=40;c.beginPath();c.moveTo(L-wb*.01,ry);
+    for(let i=0;i<=N;i++){const u=i/N,xx=L-wb*.01+u*wb*1.02,yy=ry-rh*(.55+.45*Math.sin(u*Math.PI*3+.6))*Math.sin(Math.PI*Math.min(1,u*1.0+.02))*.85-rh*.12;c.lineTo(xx,yy)}
+    c.lineTo(R+wb*.01,ry);c.closePath();const rg=c.createLinearGradient(0,ry-rh,0,ry);rg.addColorStop(0,col([250,250,248]));rg.addColorStop(1,col([214,218,224]));c.fillStyle=rg;c.fill();
+    c.strokeStyle=col([150,156,166]);c.lineWidth=Math.max(.6,hh/120);c.stroke();
+    c.strokeStyle=col([120,124,134]);c.lineWidth=Math.max(.6,hh/150);const ncol=Math.max(6,Math.round(wb/18));c.beginPath();for(let i=0;i<=ncol;i++){const xx=L+wb*i/ncol;c.moveTo(xx,ry);c.lineTo(xx,yb)}c.stroke();
+  }else if(kind==='gs'){
+    const sh=hh*.42;
+    let g=c.createLinearGradient(0,yb-sh,0,yb);g.addColorStop(0,col([176,178,182]));g.addColorStop(1,col([112,116,124]));
+    c.fillStyle=g;c.beginPath();c.moveTo(L+wb*.05,yb);c.lineTo(L+wb*.1,yb-sh);c.lineTo(R-wb*.1,yb-sh);c.lineTo(R-wb*.05,yb);c.closePath();c.fill();
+    c.fillStyle=col([46,120,66]);c.fillRect(L+wb*.12,yb-sh*.22,wb*.76,sh*.22);       // 外野フェンス(緑)
+    c.fillStyle=col([210,214,220]);c.fillRect(L+wb*.1,yb-sh-sh*.08,wb*.8,sh*.08);       // 屋根縁
+    c.fillStyle=col([60,100,170]);for(let i=0;i<3;i++)c.fillRect(L+wb*(.2+i*.22),yb-sh*.62,wb*.12,sh*.12);
+    // 照明塔4基
+    const tw=Math.max(1.4,hh*.025);for(const u of[.02,.3,.7,.98]){const tx=L+wb*u;c.strokeStyle=col([120,124,132]);c.lineWidth=tw;c.beginPath();c.moveTo(tx,yb-sh*.4);c.lineTo(tx,yb-hh*.9);c.stroke();
+      c.fillStyle=col([232,234,238]);c.fillRect(tx-wb*.04,yb-hh,wb*.08,hh*.12);c.strokeStyle=col([90,94,102]);c.lineWidth=Math.max(.5,hh/160);c.strokeRect(tx-wb*.04,yb-hh,wb*.08,hh*.12);
+      if(dk){c.fillStyle='rgba(255,246,200,.9)';c.fillRect(tx-wb*.04,yb-hh,wb*.08,hh*.12)}}
+  }else{
+    // 総合運動公園: 体育館(アーチ屋根)+プール棟+樹木
+    const bh=hh*.7,bw=wb*.62;c.fillStyle=col([218,220,224]);c.fillRect(L+wb*.05,yb-bh*.45,bw,bh*.45);
+    c.fillStyle=col([188,194,204]);c.beginPath();c.moveTo(L+wb*.03,yb-bh*.45);c.quadraticCurveTo(L+wb*.05+bw/2,yb-bh*1.35,L+wb*.07+bw,yb-bh*.45);c.closePath();c.fill();
+    c.strokeStyle=col([120,128,140]);c.lineWidth=Math.max(.6,hh/120);c.stroke();
+    c.fillStyle=col([200,204,210]);c.fillRect(L+wb*.72,yb-bh*.32,wb*.25,bh*.32);c.fillStyle=col([120,160,200]);c.fillRect(L+wb*.74,yb-bh*.22,wb*.21,bh*.07);
+    c.fillStyle=col([60,110,60]);for(let i=0;i<8;i++){const tx=L+wb*(i/7),r=Math.max(2,hh*.09);c.beginPath();c.arc(tx,yb-r*.9,r,0,7);c.fill()}
+  }
+  c.restore()}
 /* 栃木県庁舎(本館15階・東館・昭和館)の外観描画 */
 function drawKencho(c,x,yb,hh,wb,dk,sunL,night,fog,seed){
   const lerp=(a,b,t)=>Math.round(a+(b-a)*t),mixc=(p,q,t)=>p.map((v,i)=>lerp(v,q[i],t));
