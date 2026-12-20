@@ -671,22 +671,22 @@ function drawPano(){
   for(const p of inView){if(!p.vis)continue;const e=Math.abs(sd(p.b-S.hd));const lim=Math.max(1.2,Math.min(p.w*0.6,5));if(e<lim&&e<best){best=e;foc=p}}
   const ridgeY=x=>{const az=S.hd+(x-W/2)/sc;return S.sky?Y(skyAng(S.sky,S.sky.B-1,az)):H};
   const cand=inView.filter(p=>p.vis).sort((a,b)=>b.h-a.h).slice(0,45);
-  ctx.font='bold 13px "Zen Kaku Gothic New",sans-serif';
+  ctx.font='bold 11px "Zen Kaku Gothic New",sans-serif';
   const placed=[];
   for(const p of cand){
-    const x=W/2+sd(p.b-S.hd)*sc,txt=p.n+' '+(p.d<10?p.d.toFixed(1):Math.round(p.d))+'km',tw=ctx.measureText(txt).width+12;
+    const x=W/2+sd(p.b-S.hd)*sc,txt=p.n+' '+(p.d<10?p.d.toFixed(1):Math.round(p.d))+'km',tw=ctx.measureText(txt).width+8;
     let rm=Y(p.a);for(let xx=x-tw/2;xx<=x+tw/2;xx+=6){const r=ridgeY(Math.max(0,Math.min(W,xx)));if(r<rm)rm=r}
-    let ly=rm-18,ok=false;
-    for(let t=0;t<10&&ly>=50;t++,ly-=24){const bx=x-tw/2,by=ly-10;if(!placed.some(q=>bx<q[0]+q[2]+3&&bx+tw>q[0]-3&&by<q[1]+q[3]+2&&by+21>q[1]-2)){ok=true;break}}
+    let ly=rm-16,ok=false;
+    for(let t=0;t<10&&ly>=50;t++,ly-=20){const bx=x-tw/2,by=ly-8;if(!placed.some(q=>bx<q[0]+q[2]+3&&bx+tw>q[0]-3&&by<q[1]+q[3]+2&&by+17>q[1]-2)){ok=true;break}}
     if(!ok)continue;
-    placed.push([x-tw/2,ly-10,tw,21]);p._x=x;p._ly=ly;p._tw=tw;p._txt=txt;p._show=true}
+    placed.push([x-tw/2,ly-8,tw,17]);p._x=x;p._ly=ly;p._tw=tw;p._txt=txt;p._show=true}
   for(const p of cand){
     if(!p._show)continue;p._show=false;
     const x=p._x,ly=p._ly,top=Y(p.a),hl=p===foc;
     ctx.strokeStyle=hl?'#d9381e':'rgba(255,255,255,.85)';ctx.lineWidth=hl?2:1;
-    ctx.beginPath();ctx.moveTo(x,ly+11);ctx.lineTo(x,top-3);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x,ly+9);ctx.lineTo(x,top-3);ctx.stroke();
     const fj=p.n==='富士山';ctx.fillStyle=hl?'#d9381e':fj?'#2f3a8f':'rgba(10,14,26,.74)';
-    ctx.beginPath();ctx.roundRect(x-p._tw/2,ly-10,p._tw,21,5);ctx.fill();if(fj){ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke()}
+    ctx.beginPath();ctx.roundRect(x-p._tw/2,ly-8,p._tw,17,4);ctx.fill();if(fj){ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke()}
     ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p._txt,x,ly+1)}
   // 栃木県庁舎(本館) 高さ81.8m・地上15階
   {const KC={lat:36.565444,lon:139.883528,h:81.8},o2={lat:S.lat,lon:S.lon},kd=dist(o2,KC),kb=brg(o2,KC);
