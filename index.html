@@ -745,9 +745,9 @@ function drawPano(){
       const bl=(sk5&&km>=0)?skyAng(sk5,km,b):-99;if(at<=bl-0.3)continue;
       const x=W/2+sd(b-S.hd)*sc,yb=Y(ab),yt=Y(at),hh=Math.max(yb-yt,8),vxe=Math.max(1,Math.min(6,hh/Math.max(1e-6,(at-ab)*sc))),wb=Math.max(14,f.w/(d*1000)*(180/Math.PI)*sc*vxe);
       ctx.save();drawStadium(ctx,x,yb,hh,wb,f.k,dark()||nv5,Math.min(.5,d/60)*.6);ctx.restore();
-      ctx.font='bold 11px "Zen Kaku Gothic New",sans-serif';const txt=f.n+' '+(d<10?d.toFixed(1):Math.round(d))+'km',tw=ctx.measureText(txt).width+10,ly=Math.min(H-52,yb+16);
-      ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,yb);ctx.lineTo(x,ly-9);ctx.stroke();
-      ctx.fillStyle='#5b3a8a';ctx.beginPath();ctx.roundRect(x-tw/2,ly-9,tw,18,4);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,x,ly+.5)}}
+      ctx.font='bold 10px "Zen Kaku Gothic New",sans-serif';const txt=f.n+' '+(d<10?d.toFixed(1):Math.round(d))+'km',tw=ctx.measureText(txt).width+9,ly=Math.min(H-52,yb+14);
+      ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,yb);ctx.lineTo(x,ly-8);ctx.stroke();
+      ctx.fillStyle='#5b3a8a';ctx.beginPath();ctx.roundRect(x-tw/2,ly-8,tw,16,4);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,x,ly+.5)}}
   // JR駅(栃木県内)
   {const o3={lat:S.lat,lon:S.lon},ho3=Math.max(S.alt,S.gnd||0)+S.rh,sk3=S.sky,nv3=S.env&&S.env.e<-3,rows3=[],cand3=[];
     for(const st of JRST){const L={lat:st[1],lon:st[2]},d=dist(o3,L);if(d<0.15||d>10)continue;const b=brg(o3,L);if(Math.abs(sd(b-S.hd))>S.fov/2+1)continue;cand3.push([d,b,st,L])}
