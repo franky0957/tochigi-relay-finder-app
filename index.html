@@ -920,7 +920,8 @@ function loop(){
 }
 
 /* ---------- events ---------- */
-const fillPre=()=>{$('pre').innerHTML='<option value="">— 地点を選択 —</option><optgroup label="主な地点">'+PRESETS.map((p,i)=>`<option value="p${i}">${esc(p[0])}</option>`).join('')+'</optgroup><optgroup label="中継局の送信所(全'+ST.length+'局)">'+[...ST].map((x,i)=>[x,i]).sort((a,b)=>a[0].n.localeCompare(b[0].n,'ja')).map(([x,i])=>`<option value="s${i}">${esc(x.n)}${x.ch?' ('+esc(x.ch)+'ch)':''}</option>`).join('')+'</optgroup>'};
+const RDG=Object.fromEntries('上河内:かみのかわち,中禅寺湖:ちゅうぜんじこ,今市:いまいち,刈生田:かりうだ,南那須志鳥:みなみなすしとり,名草上町:なぐさかみちょう,喜連川:きつれがわ,塩谷船生:しおやふにゅう,宇都宮:うつのみや,岩舟:いわふね,みかも山:みかもやま,日光山口:にっこうやまぐち,日光広久保:にっこうひろくぼ,日光所野:にっこうところの,日光清滝:にっこうきよたき,栃木大森:とちぎおおもり,烏山向田:からすやまむかいだ,烏山神長:からすやまかなが,益子:ましこ,益子上大羽:ましこかみおおば,矢板:やいた,葛生:くずう,葛生仙波:くずうせんば,葛生牧町:くずうまきちょう,足利:あしかが,足利五十部:あしかがいかべ,足利名草:あしかがなぐさ,足利月谷:あしかがつきや,足利西宮:あしかがにしのみや,足尾:あしお,那須伊王野:なすいおうの,那須寄居:なすよりい,那須成沢:なすなるさわ,那須稲沢:なすいなざわ,那須芦野:なすあしの,那須高原:なすこうげん,都賀大柿:つがおおがき,閑馬:かんま,閑馬宮内:かんまみやうち,馬頭:ばとう,鬼怒藤原:きぬふじわら,鴻野山:こうのやま,鹿沼:かぬま,鹿沼板荷:かぬまいたが,黒羽中野内:くろばねなかのうち,黒羽前田:くろばねまえだ,黒羽川上:くろばねかわかみ,黒羽須賀川:くろばねすかがわ,黒羽須賀川下:くろばねすかがわしも'.split(',').map(s=>s.split(':')));
+const fillPre=()=>{$('pre').innerHTML='<option value="">— 地点を選択 —</option><optgroup label="主な地点">'+PRESETS.map((p,i)=>`<option value="p${i}">${esc(p[0])}</option>`).join('')+'</optgroup><optgroup label="中継局の送信所(全'+ST.length+'局)">'+[...ST].map((x,i)=>[x,i]).sort((a,b)=>(RDG[a[0].n]||a[0].n).localeCompare(RDG[b[0].n]||b[0].n,'ja')).map(([x,i])=>`<option value="s${i}">${esc(x.n)}${x.ch?' ('+esc(x.ch)+'ch)':''}</option>`).join('')+'</optgroup>'};
 fillPre();
 $('pre').onchange=e=>{const v=e.target.value;if(!v)return;stopGps();
   if(v[0]==='p'){const p=PRESETS[+v.slice(1)];Object.assign(S,{lat:p[1],lon:p[2],alt:p[3],src:'手動('+p[0]+')',addr:null,acc:null})}
