@@ -769,10 +769,11 @@ function drawPano(){
   // stations
   let focS=null;
   if(S.showSt){
-    let fb=1e9;for(const s of T){const e=Math.abs(sd(s.b-S.hd));if(e<Math.max(1.5,S.fov/30)&&e<fb){fb=e;focS=s}}   // 中心方位に最も近い中継局
+    const Tv=T.filter(s=>s.e==null||s.e>40);   // 電界強度40dBμ以下の局は表示しない
+    let fb=1e9;for(const s of Tv){const e=Math.abs(sd(s.b-S.hd));if(e<Math.max(1.5,S.fov/30)&&e<fb){fb=e;focS=s}}   // 中心方位に最も近い中継局
     ctx.font='bold 10px "Zen Kaku Gothic New",sans-serif';
     const srow=[];
-    const ordS=focS?[focS].concat(T.filter(q=>q!==focS)):T;   // 方位で選んだ局を最優先で配置
+    const ordS=focS?[focS].concat(Tv.filter(q=>q!==focS)):Tv;   // 方位で選んだ局を最優先で配置
     for(const s of ordS){
       const e=sd(s.b-S.hd);if(Math.abs(e)>S.fov/2)continue;
       const x=W/2+e*sc,y=Y(s.a);
