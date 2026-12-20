@@ -669,6 +669,21 @@ function drawPano(){
         ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,yb);ctx.lineTo(x,ly-10);ctx.stroke();
         ctx.fillStyle='#8a3b12';ctx.beginPath();ctx.roundRect(x-tw/2,ly-10,tw,21,5);ctx.fill();
         ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,x,ly+1)}}}
+  // JR駅(栃木県内)
+  {const o3={lat:S.lat,lon:S.lon},ho3=Math.max(S.alt,S.gnd||0)+S.rh,sk3=S.sky,nv3=S.env&&S.env.e<-3,rows3=[],cand3=[];
+    for(const st of JRST){const L={lat:st[1],lon:st[2]},d=dist(o3,L);if(d<0.15||d>15)continue;const b=brg(o3,L);if(Math.abs(sd(b-S.hd))>S.fov/2+1)continue;cand3.push([d,b,st,L])}
+    cand3.sort((p,q)=>q[0]-p[0]);                      // 遠い順に描画
+    for(const [d,b,st,L] of cand3){
+      const g=DEM?demAt(L.lat,L.lon):(S.gnd||0),SH=st[3]?24:11,ab=elev(d,ho3,g),at=elev(d,ho3,g+SH);
+      let km=-1;if(sk3){for(let k=0;k<sk3.B;k++)if(sk3.cd[k]<d-0.3)km=k}
+      const bl=(sk3&&km>=0)?skyAng(sk3,km,b):-99;if(at<=bl-0.3)continue;
+      const x=W/2+sd(b-S.hd)*sc,yb=Y(Math.max(ab,Math.min(ab,at-0.05))),yt=Y(at),hh=Math.max(yb-yt,5),vxe=Math.max(1,Math.min(6,hh/Math.max(1e-6,(at-ab)*sc))),wb=Math.max(6,(st[3]?70:42)/(d*1000)*(180/Math.PI)*sc*vxe);
+      ctx.save();drawEki(ctx,x,yb,hh,wb,dark(),nv3,Math.min(.5,d/60)*.6,!!st[3]);ctx.restore();
+      if(d<=14){ctx.font='bold 11px "Zen Kaku Gothic New",sans-serif';const txt='JR'+st[0]+'駅 '+(d<10?d.toFixed(1):Math.round(d))+'km',tw=ctx.measureText(txt).width+10;
+        let ly=Math.min(H-52,yb+34);for(let t=0;t<6;t++){const bx=x-tw/2;if(!rows3.some(q=>bx<q[0]+q[2]+3&&bx+tw>q[0]-3&&Math.abs(ly-q[1])<19))break;ly+=20}
+        if(ly<H-44){rows3.push([x-tw/2,ly,tw]);ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,yb);ctx.lineTo(x,ly-9);ctx.stroke();
+          ctx.fillStyle='#0a7a3c';ctx.beginPath();ctx.roundRect(x-tw/2,ly-9,tw,18,4);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,x,ly+.5)}}
+    }}
   // stations
   if(S.showSt){
     ctx.font='bold 12px "Zen Kaku Gothic New",sans-serif';
@@ -937,6 +952,26 @@ function drawKencho(c,x,yb,hh,wb,dk,sunL,night,fog,seed){
   c.fillStyle=tone(sc([150,146,138]));c.fillRect(x-tw*.12,yb-th-rh*1.9,tw*.24,rh*.9);
   const mh=Math.max(5,th*.09);c.strokeStyle=dk||night?'#aab2c0':'#4a505c';c.lineWidth=1.2;c.beginPath();c.moveTo(x+tw*.1,yb-th-rh*1.9);c.lineTo(x+tw*.1,yb-th-rh*1.9-mh);c.stroke();
   c.fillStyle='#ff4040';c.beginPath();c.arc(x+tw*.1,yb-th-rh*1.9-mh,Math.max(1.4,th*.014),0,7);c.fill()}
+const JRST=[["野木",36.22922,139.73406,0],["間々田",36.25789,139.76112,0],["小山",36.31291,139.80682,1],["思川",36.35091,139.78125,0],["栃木",36.37166,139.73069,0],["大平下",36.34424,139.69726,0],["岩舟",36.32657,139.65765,0],["佐野",36.31666,139.57972,0],["富田",36.31618,139.52888,0],["あしかがフラワーパーク",36.31516,139.51841,0],["足利",36.3319,139.45622,0],["小俣",36.37474,139.37473,0],["山前",36.34744,139.41123,0],["小金井",36.37387,139.84193,0],["自治医大",36.39364,139.85356,0],["石橋",36.43613,139.86673,0],["雀宮",36.49355,139.87787,0],["宇都宮",36.55893,139.89857,1],["鶴田",36.53808,139.85771,0],["鹿沼",36.57127,139.76291,0],["文挟",36.63564,139.72865,0],["下野大沢",36.68491,139.73307,0],["今市",36.72016,139.68778,0],["日光",36.74728,139.62236,0],["岡本",36.59823,139.94425,0],["宝積寺",36.6315,139.97951,0],["氏家",36.68146,139.96219,0],["蒲須坂",36.72088,139.95038,0],["片岡",36.75439,139.94572,0],["矢板",36.80603,139.93276,0],["野崎",36.84377,139.95809,0],["西那須野",36.8829,139.98537,0],["那須塩原",36.9324,140.02142,1],["黒磯",36.9701,140.06014,0],["高久",36.99675,140.08747,0],["黒田原",37.0233,140.12046,0],["豊原",37.05453,140.15491,0],["仁井田",36.65726,140.02952,0],["鴻野山",36.66648,140.05177,0],["大金",36.65601,140.096,0],["小塙",36.64274,140.11702,0],["滝",36.64826,140.13878,0],["烏山",36.65006,140.1549,0],["下野花岡",36.65022,140.00921,0]];/* JR駅(栃木県内): 国土地理院ベクトルタイル(最適化ベクトル)の駅名注記・鉄道中心線から作成。位置は約±150mの概算 */
+/* JR駅の外観(簡易): 駅舎・ホーム上屋・JR標識。新幹線駅は高架 */
+function drawEki(c,x,yb,hh,wb,dk,night,fog,shin){
+  const mixc=(p,q,t)=>p.map((v,i)=>Math.round(v+(q[i]-v)*t)),hz=dk?[44,70,70]:[196,214,216],tone=rgb=>`rgb(${mixc(rgb,hz,fog).join(',')})`;
+  const k=(dk||night)?.55:1,sc=v=>v.map(a=>Math.round(a*k));
+  const deck=shin?hh*.42:0,top=yb-hh,bw=wb*1.7;
+  if(shin){c.fillStyle=tone(sc([170,170,166]));c.fillRect(x-bw*.6,yb-deck,bw*1.2,deck);c.fillStyle='rgba(0,0,0,.2)';c.fillRect(x-bw*.6,yb-deck,bw*1.2,Math.max(1,deck*.1))}
+  const gy=yb-deck;                                   // 地上(ホーム)面
+  c.fillStyle=tone(sc([150,150,146]));c.fillRect(x-bw/2,gy-Math.max(1.2,hh*.05),bw,Math.max(1.2,hh*.05));   // ホーム
+  const hh2=hh-deck,bh=hh2*.62;
+  c.fillStyle=tone(sc([232,227,214]));c.fillRect(x-wb/2,gy-bh,wb,bh-Math.max(1.2,hh*.05));              // 駅舎
+  c.fillStyle=tone(sc([84,96,112]));c.beginPath();c.moveTo(x-wb*.58,gy-bh);c.lineTo(x-wb*.38,gy-bh-hh2*.34);c.lineTo(x+wb*.38,gy-bh-hh2*.34);c.lineTo(x+wb*.58,gy-bh);c.closePath();c.fill();   // 屋根
+  if(hh2>=14){c.fillStyle=tone(sc([90,120,150]));c.globalAlpha=.85;c.fillRect(x-wb*.42,gy-bh*.82,wb*.84,bh*.28);c.globalAlpha=1;
+    if(night){c.fillStyle='rgba(255,226,140,.9)';for(let i=0;i<6;i++)c.fillRect(x-wb*.4+i*wb*.14,gy-bh*.78,Math.max(1,wb*.09),bh*.2)}}
+  c.fillStyle=tone(sc([96,150,120]));c.fillRect(x-bw*.5,gy-bh*.5,bw,Math.max(1.2,hh*.06));                 // ホーム上屋
+  for(let i=0;i<=4;i++){c.fillRect(x-bw*.5+i*bw/4-.5,gy-bh*.5,1,bh*.5-Math.max(1.2,hh*.05))}
+  const sw=Math.max(5,wb*.18),sy=gy-bh-hh2*.34-Math.max(3,hh*.1);                                            // JR標識
+  c.fillStyle='#0a7a3c';c.fillRect(x-sw/2,sy,sw,Math.max(3,hh*.1));
+  if(hh2>=16){c.fillStyle='#fff';c.font='bold '+Math.max(5,Math.round(hh*.09))+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('JR',x,sy+Math.max(3,hh*.1)/2)}
+  c.strokeStyle='rgba(0,0,0,.25)';c.lineWidth=1;c.strokeRect(x-wb/2+.5,gy-bh+.5,wb-1,bh-Math.max(1.2,hh*.05)-1)}
 function drawLattice(c,x,yb,yt,kind,dk){
   const h=yb-yt;if(h<2)return;c.save();
   const steel=dk?'#9aa3b2':'#6f7782',light=dk?'#c9d0dc':'#aab2bf';
