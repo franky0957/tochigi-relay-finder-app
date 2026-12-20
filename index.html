@@ -759,10 +759,10 @@ function drawPano(){
       const bl=(sk3&&km>=0)?skyAng(sk3,km,b):-99;if(at<=bl-0.3)continue;
       const x=W/2+sd(b-S.hd)*sc,yb=Y(Math.max(ab,Math.min(ab,at-0.05))),yt=Y(at),hh=Math.max(yb-yt,5),vxe=Math.max(1,Math.min(6,hh/Math.max(1e-6,(at-ab)*sc))),wb=Math.max(6,(st[3]?70:42)/(d*1000)*(180/Math.PI)*sc*vxe);
       ctx.save();drawEki(ctx,x,yb,hh,wb,dark(),nv3,Math.min(.5,d/60)*.6,!!st[3]);ctx.restore();
-      if(d<=14){ctx.font='bold 11px "Zen Kaku Gothic New",sans-serif';const txt='JR'+st[0]+'駅 '+(d<10?d.toFixed(1):Math.round(d))+'km',tw=ctx.measureText(txt).width+10;
-        let ly=Math.min(H-52,yb+34);for(let t=0;t<6;t++){const bx=x-tw/2;if(!rows3.some(q=>bx<q[0]+q[2]+3&&bx+tw>q[0]-3&&Math.abs(ly-q[1])<19))break;ly+=20}
-        if(ly<H-44){rows3.push([x-tw/2,ly,tw]);ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,yb);ctx.lineTo(x,ly-9);ctx.stroke();
-          ctx.fillStyle='#0a7a3c';ctx.beginPath();ctx.roundRect(x-tw/2,ly-9,tw,18,4);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,x,ly+.5)}}
+      if(d<=14){ctx.font='bold 10px "Zen Kaku Gothic New",sans-serif';const txt='JR'+st[0]+'駅 '+(d<10?d.toFixed(1):Math.round(d))+'km',tw=ctx.measureText(txt).width+9;
+        let ly=Math.min(H-52,yb+30);for(let t=0;t<6;t++){const bx=x-tw/2;if(!rows3.some(q=>bx<q[0]+q[2]+3&&bx+tw>q[0]-3&&Math.abs(ly-q[1])<18))break;ly+=18}
+        if(ly<H-44){rows3.push([x-tw/2,ly,tw]);ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,yb);ctx.lineTo(x,ly-8);ctx.stroke();
+          ctx.fillStyle='#0a7a3c';ctx.beginPath();ctx.roundRect(x-tw/2,ly-8,tw,16,4);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,x,ly+.5)}}
     }}
   // stations
   if(S.showSt){
