@@ -726,7 +726,7 @@ function drawPano(){
       const x1=W/2+sd(p.b-S.hd)*sc,x2=W/2+sd(q.b-S.hd)*sc,dm=(p.d+q.d)/2,fg=Math.min(.55,dm/26);
       const mix=(c)=>{const k=fg,h=hf?[40,52,70]:[170,190,215];return `rgb(${Math.round(c[0]*(1-k)+h[0]*k)},${Math.round(c[1]*(1-k)+h[1]*k)},${Math.round(c[2]*(1-k)+h[2]*k)})`};
       const yp=Y(p.top),yq=Y(q.top),w=kd?Math.max(1.6,Math.min(9,20/dm)):Math.max(1.5,Math.min(7,14/dm));
-      if(kd){ctx.lineCap='round';ctx.strokeStyle=mix(nv4?[46,48,54]:(hf?[70,72,80]:[98,100,106]));ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,yp);ctx.lineTo(x2,yq);ctx.stroke();if(w>3){ctx.strokeStyle=mix(nv4?[96,98,104]:[225,225,225]);ctx.lineWidth=Math.max(.6,w*.1);ctx.setLineDash([w*1.6,w*2]);ctx.beginPath();ctx.moveTo(x1,yp);ctx.lineTo(x2,yq);ctx.stroke();ctx.setLineDash([])}continue}
+      if(kd){ctx.lineCap='round';ctx.strokeStyle=mix(nv4?[46,48,54]:(hf?[70,72,80]:[98,100,106]));ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,yp);ctx.lineTo(x2,yq);ctx.stroke();continue}
       // 線路(砕石の帯+レール)
       ctx.lineCap='round';ctx.strokeStyle=mix(nv4?[52,52,56]:(hf?[80,80,84]:[128,124,118]));ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,yp);ctx.lineTo(x2,yq);ctx.stroke();
       if(w>3.5){ctx.strokeStyle=mix(nv4?[90,92,98]:[205,205,205]);ctx.lineWidth=Math.max(.7,w*.12);for(const o of[-.28,.28]){ctx.beginPath();ctx.moveTo(x1+o*w,yp);ctx.lineTo(x2+o*w,yq);ctx.stroke()}}
