@@ -782,7 +782,7 @@ function drawPano(){
       let r=0;while(srow[r]!==undefined&&srow[r]>x-bw/2-4)r++;srow[r]=x+bw/2;if(r>1)continue;
       const pb=H-38-r*26,pt=pb-22,ly=pt+11;
       ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(x,Math.min(y-22,yTop));ctx.lineTo(x,pt);ctx.stroke();ctx.setLineDash([]);
-      ctx.fillStyle=ecol(s.e);ctx.beginPath();ctx.roundRect(x-bw/2,pt,bw,22,5);ctx.fill();
+      ctx.fillStyle='#2f6fd6';ctx.beginPath();ctx.roundRect(x-bw/2,pt,bw,22,5);ctx.fill();
       ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(txt,x,ly);
     }
   }
