@@ -684,7 +684,7 @@ function drawPano(){
     placed.push([x-tw/2,ly-8,tw,17]);p._x=x;p._ly=ly;p._tw=tw;p._txt=txt;p._show=true}
   for(const p of cand){
     if(!p._show)continue;p._show=false;
-    const x=p._x,ly=p._ly,top=Y(p.a),hl=p===foc;
+    const x=p._x,ly=p._ly,top=Y(p.a),hl=false;   // 方位の強調は山ではなく中継局に行う
     ctx.strokeStyle=hl?'#d9381e':'rgba(255,255,255,.85)';ctx.lineWidth=hl?2:1;
     ctx.beginPath();ctx.moveTo(x,ly+9);ctx.lineTo(x,top-3);ctx.stroke();
     const fj=p.n==='富士山';ctx.fillStyle=hl?'#d9381e':fj?'#2f3a8f':'rgba(10,14,26,.74)';
@@ -768,6 +768,7 @@ function drawPano(){
     }}
   // stations
   if(S.showSt){
+    let focS=null,fb=1e9;for(const s of T){const e=Math.abs(sd(s.b-S.hd));if(e<Math.max(1.5,S.fov/30)&&e<fb){fb=e;focS=s}}   // 中心方位に最も近い中継局
     ctx.font='bold 10px "Zen Kaku Gothic New",sans-serif';
     const srow=[];
     for(const s of T){
@@ -784,8 +785,8 @@ function drawPano(){
       const bw=tw;
       let r=0;while(srow[r]!==undefined&&srow[r]>x-bw/2-4)r++;srow[r]=x+bw/2;if(r>1)continue;
       const pb=H-38-r*21,pt=pb-18,ly=pt+9;
-      ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(x,Math.min(y-22,yTop));ctx.lineTo(x,pt);ctx.stroke();ctx.setLineDash([]);
-      ctx.fillStyle='#2f6fd6';ctx.beginPath();ctx.roundRect(x-bw/2,pt,bw,18,4);ctx.fill();
+      if(s===focS){ctx.strokeStyle='#ff5a3c';ctx.lineWidth=3}ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(x,Math.min(y-22,yTop));ctx.lineTo(x,pt);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle=s===focS?'#d9381e':'#2f6fd6';ctx.beginPath();ctx.roundRect(x-bw/2,pt,bw,18,4);ctx.fill();if(s===focS){ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke()}
       ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(txt,x,ly);
     }
   }
