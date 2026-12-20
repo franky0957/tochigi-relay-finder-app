@@ -21,6 +21,7 @@ h1{font-size:clamp(17px,5.2vw,32px);white-space:nowrap;color:light-dark(#2a7d3a,
 .top{padding:16px clamp(16px,4vw,32px) 12px;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center}
 .top p{margin:0;color:light-dark(#2a7d3a,#5fcf7a);font-size:15px}
 .view{position:relative;height:min(62vh,560px);min-height:340px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#rainFx{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
 #pano{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .hud{position:absolute;left:0;right:0;top:10px;display:flex;justify-content:center;pointer-events:none}
 .hdg{background:rgba(10,14,26,.72);color:#fff;border-radius:999px;padding:4px 16px;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
@@ -100,6 +101,7 @@ new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:no
 
 <section class="view" aria-label="山並みパノラマ">
   <canvas id="pano"></canvas>
+  <canvas id="rainFx" aria-hidden="true"></canvas>
   <div class="hud"><div id="hdg" class="hdg">---°</div></div>
   </section>
 <div id="focus" class="focus" aria-live="polite"></div>
@@ -648,7 +650,6 @@ function drawScene(cv,view,opt){
   const mul=(c)=>{ctx.globalCompositeOperation='multiply';ctx.fillStyle=`rgb(${c})`;ctx.fillRect(0,0,W,H-30);ctx.globalCompositeOperation='source-over'};
   if(env.warm>.02)mul(`255,${Math.round(255-70*env.warm)},${Math.round(255-130*env.warm)}`);
   if(!dk){if(env.wx==='rain')mul('188,196,208');else if(env.wx==='cloud')mul('222,226,232');else if(env.wx==='fog')mul('236,239,241')}
-  if(env.wx==='rain'){ctx.strokeStyle=dk?'rgba(170,185,220,.28)':'rgba(215,225,238,.4)';ctx.lineWidth=1;ctx.beginPath();let rs=777;const lc=()=>(rs=(Math.imul(rs,1103515245)+12345)>>>0);for(let q=0;q<Math.round(W/4);q++){const x=lc()%1000/1000*W,y=lc()%1000/1000*(H-30);ctx.moveTo(x,y);ctx.lineTo(x-3,y+13)}ctx.stroke()}
   return {ctx,W,H,sc,Y,dk};
 }
 
@@ -1378,6 +1379,33 @@ showTa();compute();drawBg();loop();
     msg('実際の地形(標高メッシュ約125m、栃木県内は約60m)から山並みを描画しています。'+(framed?'ただしこの埋め込み画面ではGPS・コンパスは使えません。':''))
   }).catch(()=>msg('地形データを読み込めなかったため、簡易表示です。'+m0,1))})();
 
+
+/* ---- 雨のアニメーション(パノラマ上に重ねる軽量キャンバス) ---- */
+(function(){
+  const cv=document.getElementById('rainFx'),pn=document.getElementById('pano');if(!cv||!pn)return;
+  const cx=cv.getContext('2d');let drops=[],W=0,H=0,last=0,run=false;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function size(){const w=pn.clientWidth,h=pn.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(w!==W||h!==H||cv.width!==Math.round(w*dpr)){W=w;H=h;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cx.setTransform(dpr,0,0,dpr,0,0);
+      const n=Math.round(Math.min(260,Math.max(90,w*h/2600)));drops=[];for(let i=0;i<n;i++)drops.push(mk(true))}}
+  function mk(init){const z=Math.random();                 // z: 奥行き(0=奥,1=手前)
+    return{x:Math.random()*(W+60),y:init?Math.random()*(H-30):-20-Math.random()*60,z,l:7+z*16,v:(380+z*620)*(.9+Math.random()*.2),a:.14+z*.34}}
+  function frame(t){
+    if(!run)return;requestAnimationFrame(frame);
+    const wet=S&&S.env&&S.env.wx==='rain';if(!wet){cx.clearRect(0,0,W,H);run=false;return}
+    size();const dt=Math.min(.05,(t-last)/1000||.016);last=t;
+    const dk=S.env.e<-3||dark();
+    cx.clearRect(0,0,W,H);cx.lineCap='round';
+    const wind=.22,bot=H-30;
+    for(const d of drops){
+      d.y+=d.v*dt;d.x-=d.v*dt*wind;
+      if(d.y>bot-(1-d.z)*(bot*.18)){   // 地面近くで着水(奥の雨粒は地平線寄りで消える)
+        Object.assign(d,mk(false));d.y=-10;continue}
+      cx.strokeStyle=dk?`rgba(175,190,225,${d.a*.9})`:`rgba(225,233,245,${d.a+.1})`;cx.lineWidth=.6+d.z*1.1;
+      cx.beginPath();cx.moveTo(d.x,d.y);cx.lineTo(d.x+d.l*wind,d.y-d.l);cx.stroke()}
+  }
+  window.rainSync=function(){const wet=S&&S.env&&S.env.wx==='rain';if(wet&&!run&&!reduce){run=true;last=performance.now();requestAnimationFrame(frame)}else if(!wet){run=false;cx.clearRect(0,0,cv.width,cv.height)}};
+  setInterval(()=>{try{window.rainSync()}catch(e){}},700);
+})();
 }
 </script>
 </body>
