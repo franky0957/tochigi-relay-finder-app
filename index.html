@@ -702,7 +702,7 @@ function drawPano(){
         ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,yb);ctx.lineTo(x,ly-10);ctx.stroke();
         ctx.fillStyle='#8a3b12';ctx.beginPath();ctx.roundRect(x-tw/2,ly-10,tw,21,5);ctx.fill();
         ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,x,ly+1)}}}
-  // 新幹線高架橋
+  // 新幹線の線路
   {const o4={lat:S.lat,lon:S.lon},ho4=Math.max(S.alt,S.gnd||0)+S.rh,sk4=S.sky,nv4=S.env&&S.env.e<-3,hf=dark(),quads=[];
     const half=S.fov/2+2,cl=Math.cos(o4.lat*Math.PI/180);
     for(const sg of SHK){
@@ -711,23 +711,19 @@ function drawPano(){
       const pts=[];
       for(let i=0;i<sg.length-1;i++){const a=sg[i],b2=sg[i+1],len=Math.hypot((b2[0]-a[0])*111,(b2[1]-a[1])*111*cl),n=Math.max(1,Math.ceil(len/0.1));
         for(let k=(i?1:0);k<=n;k++){const f=k/n,la=a[0]+(b2[0]-a[0])*f,lo=a[1]+(b2[1]-a[1])*f,L={lat:la,lon:lo},d=dist(o4,L);
-          if(d<0.12||d>15){pts.push(null);continue}
+          if(d<0.3||d>15){pts.push(null);continue}
           const b=brg(o4,L),g=DEM?demAt(la,lo):(S.gnd||0);let km=-1;if(sk4){for(let kk=0;kk<sk4.B;kk++)if(sk4.cd[kk]<d-0.3)km=kk}
-          const bl=(sk4&&km>=0)?skyAng(sk4,km,b):-99,top=elev(d,ho4,g+22);
+          const bl=(sk4&&km>=0)?skyAng(sk4,km,b):-99,top=elev(d,ho4,g+1.5);
           pts.push(top<=bl-0.3?null:{d,b,g,top,bot:elev(d,ho4,g+13),gr:elev(d,ho4,g)})}}
       for(let i=0;i<pts.length-1;i++){const p=pts[i],q=pts[i+1];if(!p||!q)continue;if(Math.abs(sd(p.b-S.hd))>half&&Math.abs(sd(q.b-S.hd))>half)continue;if(Math.abs(sd(p.b-q.b))>20)continue;quads.push([p,q,i])}}
     quads.sort((a,b)=>(b[0].d+b[1].d)-(a[0].d+a[1].d));
     for(const [p,q,i] of quads){
       const x1=W/2+sd(p.b-S.hd)*sc,x2=W/2+sd(q.b-S.hd)*sc,dm=(p.d+q.d)/2,fg=Math.min(.55,dm/26);
       const mix=(c)=>{const k=fg,h=hf?[40,52,70]:[170,190,215];return `rgb(${Math.round(c[0]*(1-k)+h[0]*k)},${Math.round(c[1]*(1-k)+h[1]*k)},${Math.round(c[2]*(1-k)+h[2]*k)})`};
-      const dc=nv4?[58,60,66]:(hf?[90,92,98]:[186,186,178]),dc2=nv4?[40,42,48]:(hf?[66,68,74]:[150,150,144]);
-      // 橋桁(箱桁)
-      const tk=Math.max(0,3-(Y(p.bot)-Y(p.top)));ctx.fillStyle=mix(dc);ctx.beginPath();ctx.moveTo(x1,Y(p.top)-tk);ctx.lineTo(x2,Y(q.top)-tk);ctx.lineTo(x2,Y(q.bot));ctx.lineTo(x1,Y(p.bot));ctx.closePath();ctx.fill();
-      // 防音壁の上端線
-      ctx.strokeStyle=mix(dc2);ctx.lineWidth=Math.max(1,Math.min(3,3/dm));ctx.beginPath();ctx.moveTo(x1,Y(p.top));ctx.lineTo(x2,Y(q.top));ctx.stroke();
-      // 橋脚(約2区間ごと)・架線柱
-      if(dm<9&&i%2===0){const pw=Math.max(1.5,Math.min(9,16/dm));ctx.fillStyle=mix(dc2);const yb=Y(p.bot),yg=Y(Math.min(p.gr,p.bot-0.02));ctx.fillRect(x1-pw/2,yb,pw,Math.max(1,yg-yb))}
-      if(dm<4&&i%3===0){ctx.strokeStyle=mix([60,60,60]);ctx.lineWidth=Math.max(1,Math.min(2,2/dm));ctx.beginPath();ctx.moveTo(x1,Y(p.top));ctx.lineTo(x1,Y(p.top+6/(p.d*1000)*57.2958));ctx.stroke()}
+      const yp=Y(p.top),yq=Y(q.top),w=Math.max(1.5,Math.min(7,14/dm));
+      // 線路(砕石の帯+レール)
+      ctx.lineCap='butt';ctx.strokeStyle=mix(nv4?[52,52,56]:(hf?[80,80,84]:[128,124,118]));ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,yp);ctx.lineTo(x2,yq);ctx.stroke();
+      if(w>3.5){ctx.strokeStyle=mix(nv4?[90,92,98]:[205,205,205]);ctx.lineWidth=Math.max(.7,w*.12);for(const o of[-.28,.28]){ctx.beginPath();ctx.moveTo(x1+o*w,yp);ctx.lineTo(x2+o*w,yq);ctx.stroke()}}
     }
     if(quads.length){ctx.font='bold 11px "Zen Kaku Gothic New",sans-serif';}
   }
