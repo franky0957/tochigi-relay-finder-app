@@ -707,11 +707,11 @@ function drawPano(){
     const half=S.fov/2+2,cl=Math.cos(o4.lat*Math.PI/180);
     for(const sg of SHK.concat(CNV)){
       let mnd=1e9;for(const q of sg){const dd=Math.hypot((q[0]-o4.lat)*111,(q[1]-o4.lon)*111*cl);if(dd<mnd)mnd=dd}
-      if(mnd>16)continue;
+      if(mnd>11)continue;
       const pts=[];
       for(let i=0;i<sg.length-1;i++){const a=sg[i],b2=sg[i+1],len=Math.hypot((b2[0]-a[0])*111,(b2[1]-a[1])*111*cl),n=Math.max(1,Math.ceil(len/0.1));
         for(let k=(i?1:0);k<=n;k++){const f=k/n,la=a[0]+(b2[0]-a[0])*f,lo=a[1]+(b2[1]-a[1])*f,L={lat:la,lon:lo},d=dist(o4,L);
-          if(d<0.3||d>15){pts.push(null);continue}
+          if(d<0.3||d>10){pts.push(null);continue}
           const b=brg(o4,L),g=DEM?demAt(la,lo):(S.gnd||0);let km=-1;if(sk4){for(let kk=0;kk<sk4.B;kk++)if(sk4.cd[kk]<d-0.3)km=kk}
           const bl=(sk4&&km>=0)?skyAng(sk4,km,b):-99,top=elev(d,ho4,g+1.5);
           pts.push(top<=bl-0.3?null:{d,b,g,top,bot:elev(d,ho4,g+13),gr:elev(d,ho4,g)})}}
