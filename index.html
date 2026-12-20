@@ -785,7 +785,8 @@ function drawPano(){
       ctx.beginPath();ctx.arc(x,y-20,3,0,7);ctx.fill()}
       const txt=s.n+(s.e==null?'':' '+s.e.toFixed(0)+'dBμ'),tw=ctx.measureText(txt).width+9;
       const bw=tw;
-      let r=0;while(r<4&&(srow[r]||[]).some(q=>x-bw/2<q[1]+4&&x+bw/2>q[0]-4))r++;if(r>3)continue;(srow[r]=srow[r]||[]).push([x-bw/2,x+bw/2]);
+      const busy=(rr)=>{const cy=H-38-rr*21-9;return (srow[rr]||[]).some(q=>x-bw/2<q[1]+4&&x+bw/2>q[0]-4)||lblRows.some(q=>x-bw/2<q[0]+q[2]+3&&x+bw/2>q[0]-3&&Math.abs(cy-q[1])<19)};   // 駅・施設ラベルとも重ならない段を探す
+      let r=0;while(r<6&&busy(r))r++;if(r>5){if(s===focS)r=0;else continue}(srow[r]=srow[r]||[]).push([x-bw/2,x+bw/2]);lblRows.push([x-bw/2,H-38-r*21-9,bw]);
       const pb=H-38-r*21,pt=pb-18,ly=pt+9;
       if(s===focS){ctx.strokeStyle='#ff5a3c';ctx.lineWidth=3}ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(x,Math.min(y-22,yTop));ctx.lineTo(x,pt);ctx.stroke();ctx.setLineDash([]);
       ctx.fillStyle=s===focS?'#d9381e':'#2f6fd6';ctx.beginPath();ctx.roundRect(x-bw/2,pt,bw,18,4);ctx.fill();if(s===focS){ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke()}
