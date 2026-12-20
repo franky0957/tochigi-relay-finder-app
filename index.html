@@ -461,7 +461,8 @@ function drawScene(cv,view,opt){
       if(env.cn>.5){const vg=ctx.createLinearGradient(0,0,0,y0);vg.addColorStop(0,`rgba(${shade},${.38*env.cn})`);vg.addColorStop(.6,`rgba(${mixa(shade,lit,.5)},${.22*env.cn})`);vg.addColorStop(1,`rgba(${lit},${.12*env.cn})`);ctx.fillStyle=vg;ctx.fillRect(0,0,W,y0)}
       // cumulus sprites
       const nc=env.wx==='clear'?3:env.wx==='thin'?6:env.wx==='cloud'?20:24,list=CLD.slice(0,nc).sort((p,q)=>p.el-q.el),ga=(env.wx==='clear'?.95:env.wx==='thin'?.7:.92)*amul;
-      for(const c of list){const x=W/2+sd(c.az-view.hd)*sc,el=c.el;if(el<2&&env.wx==='clear')continue;if((env.wx==='clear'||env.wx==='thin')&&env.e>-1&&Math.abs(sd(c.az-env.az))<32&&Math.abs(el-env.e)<26)continue;
+      const drift=env.wx==='cloud'?cloudDrift:0;
+      for(const c of list){const caz=c.az+drift,x=W/2+sd(caz-view.hd)*sc,el=c.el;if(el<2&&env.wx==='clear')continue;if((env.wx==='clear'||env.wx==='thin')&&env.e>-1&&Math.abs(sd(caz-env.az))<32&&Math.abs(el-env.e)<26)continue;
         const w=(150+c.s*260)*(W/420+.6)*(.45+Math.min(1,el/35)*.75)*(env.cn>.5?1.5:1),sy=.35+.65*Math.min(1,el/30),h=w*.56*sy,y=y0-el*sc*.9;
         if(x<-w||x>W+w)continue;ctx.globalAlpha=ga;ctx.drawImage(cloudSprite(c.v,lit,shade),x-w/2,y-h*.75,w,h);ctx.globalAlpha=1}}
   }
@@ -904,8 +905,10 @@ function renderPos(){
 function msg(t,w){const m=$('msg');m.textContent=t;m.className='msg'+(w?' warn':'')}
 
 /* ---------- loop ---------- */
+let cloudDrift=0,lastCl=0;
 function loop(){
   try{
+    if(S.env&&S.env.wx==='cloud'){const nw=performance.now();if(nw-lastCl>110){lastCl=nw;cloudDrift=(nw/1000*2.2)%360;dirty=true}}   // 曇り: 雲を左から右へ流す
     if(S.cmp){const e=sd(S.tgt-S.hd);if(Math.abs(e)>0.05){S.hd=norm(S.hd+e*0.25);dirty=true}}
     if(dirty){dirty=false;try{drawPano()}catch(er){console.error(er)}try{drawRadar()}catch(er){console.error(er)}$('hdgR').value=Math.round(norm(S.hd))}
   }catch(er){console.error(er)}
