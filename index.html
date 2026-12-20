@@ -752,11 +752,11 @@ function drawPano(){
     ctx.font='bold 12px "Zen Kaku Gothic New",sans-serif';
     const srow=[];
     for(const s of T){
-      const e=sd(s.b-S.hd),near=s.d<0.3&&(TWR[s.n]||TWG[s.n]);if(!near&&Math.abs(e)>S.fov/2)continue;
-      let x=W/2+e*sc,y=Y(s.a);if(near){x=s.d<0.05?W*.68:Math.max(W*.12,Math.min(W*.88,x))}
+      const e=sd(s.b-S.hd);if(Math.abs(e)>S.fov/2)continue;
+      const x=W/2+e*sc,y=Y(s.a);
       ctx.strokeStyle='#5aa2ff';ctx.fillStyle='#5aa2ff';ctx.lineWidth=2;
       let yTop=y-22;
-      if(near){const yb=H-44,hh=Math.round((H-44-70)*Math.max(.55,Math.min(1,1-s.d*1.4)));if(TWR[s.n])drawTower(ctx,x,yb,yb-hh,dark());else{const [kd]=TWG[s.n];drawLattice2(ctx,x,yb,yb-hh,kd,dark())}yTop=yb-hh-4}
+      if(s.d<0.3){}   // 局の地点を現在地にした場合は鉄塔を描かない
       else if(TWR[s.n]&&s.d<8){const ht=(+s.h||0)+(+s.ant||0),gh=TWR[s.n].base,yb=Y(s.a-deg((ht-gh)/(s.d*1000))),yt=Y(s.a-deg((ht-gh-TWR[s.n].h)/(s.d*1000))),hh=Math.max(yb-yt,34);drawTower(ctx,x,yb,yb-hh,dark());yTop=yb-hh-4}
       else if(TWG[s.n]){const [kd,th]=TWG[s.n],ht=(+s.h||0)+(+s.ant||0),yb=Y(s.a-deg((th-1)/(s.d*1000))),yt=Y(s.a+deg(1/(s.d*1000))),hh=Math.max(yb-yt,22);(hh>=44?drawLattice2:drawLattice)(ctx,x,yb,yb-hh,kd,dark());yTop=yb-hh-4}
       else{ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-18);ctx.moveTo(x-6,y);ctx.lineTo(x,y-18);ctx.lineTo(x+6,y);ctx.stroke();
