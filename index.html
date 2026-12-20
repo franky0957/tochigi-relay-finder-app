@@ -757,7 +757,7 @@ function drawPano(){
       ctx.strokeStyle='#5aa2ff';ctx.fillStyle='#5aa2ff';ctx.lineWidth=2;
       let yTop=y-22;
       if(TWR[s.n]&&s.d<8){const ht=(+s.h||0)+(+s.ant||0),gh=TWR[s.n].base,yb=Y(s.a-deg((ht-gh)/(s.d*1000))),yt=Y(s.a-deg((ht-gh-TWR[s.n].h)/(s.d*1000))),hh=Math.max(yb-yt,34);drawTower(ctx,x,yb,yb-hh,dark());yTop=yb-hh-4}
-      else if(TWG[s.n]){const [kd,th]=TWG[s.n],ht=(+s.h||0)+(+s.ant||0),yb=Y(s.a-deg((th-1)/(s.d*1000))),yt=Y(s.a+deg(1/(s.d*1000))),hh=Math.max(yb-yt,22);drawLattice(ctx,x,yb,yb-hh,kd,dark());yTop=yb-hh-4}
+      else if(TWG[s.n]){const [kd,th]=TWG[s.n],ht=(+s.h||0)+(+s.ant||0),yb=Y(s.a-deg((th-1)/(s.d*1000))),yt=Y(s.a+deg(1/(s.d*1000))),hh=Math.max(yb-yt,22);(hh>=44?drawLattice2:drawLattice)(ctx,x,yb,yb-hh,kd,dark());yTop=yb-hh-4}
       else{ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-18);ctx.moveTo(x-6,y);ctx.lineTo(x,y-18);ctx.lineTo(x+6,y);ctx.stroke();
       ctx.beginPath();ctx.arc(x,y-20,3,0,7);ctx.fill()}
       const txt=s.n+' '+s.d.toFixed(0)+'km'+(s.e==null?'':' '+s.e.toFixed(0)+'dBμ'),tw=ctx.measureText(txt).width+10;
@@ -1056,6 +1056,65 @@ function drawLattice(c,x,yb,yt,kind,dk){
   const ay=yt+h*.04,aw=Math.max(2,h*.09),ah=Math.max(1.6,h*.08);c.fillStyle=dk?'#e8ecf4':'#d8dde6';c.strokeStyle='#454b55';c.lineWidth=.6;
   for(let i=0;i<2;i++){c.fillRect(x-aw/2,ay+i*ah*1.15,aw,ah);c.strokeRect(x-aw/2,ay+i*ah*1.15,aw,ah)}
   c.fillStyle='#ff4040';c.beginPath();c.arc(x,yt,Math.max(.9,h*.018),0,7);c.fill();c.restore()}
+/* 望遠(拡大)時の写実的な鉄塔描画: 脚材・水平材・X字ブレース・作業用足場・UHFアンテナ・パラボラ・避雷針・基礎と局舎 */
+function drawLattice2(c,x,yb,yt,kind,dk){
+  const h=yb-yt;if(h<20)return;c.save();
+  const steel=dk?'#a7b0bf':'#6b737e',steel2=dk?'#7e8796':'#98a1ad',zn=dk?'#c9d0dc':'#b9c0ca',shade=dk?'rgba(0,0,0,.35)':'rgba(30,40,60,.28)';
+  const mast=kind==='pz'||kind==='pole',lw=Math.max(1,h/110);
+  const gy=yb;
+  // 基礎・局舎・フェンス
+  const hw=Math.max(6,h*.2);
+  c.fillStyle=dk?'#4a4d52':'#8d8f93';c.fillRect(x-hw*1.6,gy-h*.004,hw*3.2,h*.012);
+  const hx=x+hw*.55,hhh=h*.07,hwid=h*.11;c.fillStyle=dk?'#8c929c':'#dfe2e6';c.fillRect(hx,gy-hhh,hwid,hhh);c.fillStyle=dk?'#52575f':'#a9adb4';c.fillRect(hx-1,gy-hhh-h*.012,hwid+2,h*.014);
+  c.fillStyle=dk?'#3a3f48':'#7d8590';c.fillRect(hx+hwid*.15,gy-hhh*.75,hwid*.22,hhh*.75);
+  c.strokeStyle=dk?'#8a919d':'#7e8590';c.lineWidth=Math.max(.5,h/260);c.beginPath();for(let q=-1.5;q<=1.6;q+=.1){const fx=x+hw*q;c.moveTo(fx,gy);c.lineTo(fx,gy-h*.035)}c.moveTo(x-hw*1.5,gy-h*.035);c.lineTo(x+hw*1.6,gy-h*.035);c.stroke();
+  if(mast){
+    const w0=Math.max(2,h*.045),w1=Math.max(1.2,h*.022);
+    const g=c.createLinearGradient(x-w0,0,x+w0,0);g.addColorStop(0,steel2);g.addColorStop(.45,zn);g.addColorStop(1,steel);
+    c.fillStyle=g;c.beginPath();c.moveTo(x-w0,gy);c.lineTo(x-w1,yt+h*.14);c.lineTo(x+w1,yt+h*.14);c.lineTo(x+w0,gy);c.closePath();c.fill();
+    c.strokeStyle=shade;c.lineWidth=lw;for(let i=1;i<8;i++){const yy=gy-(gy-yt-h*.14)*i/8,ww=w0+(w1-w0)*i/8;c.beginPath();c.moveTo(x-ww,yy);c.lineTo(x+ww,yy);c.stroke()}
+    c.fillStyle=steel;c.fillRect(x-w1*.6,yt+h*.04,w1*1.2,h*.1);
+    uhf(c,x,yt+h*.05,h,dk,1);
+    c.fillStyle='#ff3030';c.beginPath();c.arc(x,yt,Math.max(1.2,h*.016),0,7);c.fill();c.restore();return}
+  // 鉄塔本体
+  const top=.84,wb=h*(kind==='tri'?.15:kind==='ntt'?.2:.17),wt=h*.034;
+  const wAt=t=>wb+(wt-wb)*Math.min(1,Math.pow(t/top,.9));
+  const m=Math.max(5,Math.min(16,Math.round(h/16)));
+  // 奥側の脚(やや細く淡く)で立体感
+  c.strokeStyle=steel2;c.lineWidth=lw*.9;c.globalAlpha=dk?.75:.8;
+  const dxo=t=>wAt(t)*.42;
+  c.beginPath();c.moveTo(x-wAt(0)+dxo(0),gy);c.lineTo(x-wAt(top)+dxo(top),gy-top*h);c.moveTo(x+wAt(0)-dxo(0),gy);c.lineTo(x+wAt(top)-dxo(top),gy-top*h);c.stroke();
+  for(let i=0;i<m;i++){const t0=i/m*top,t1=(i+1)/m*top,y0=gy-t0*h,y1=gy-t1*h,a0=wAt(t0)-dxo(t0),a1=wAt(t1)-dxo(t1);
+    c.beginPath();c.moveTo(x-a0,y0);c.lineTo(x+a1,y1);c.moveTo(x+a0,y0);c.lineTo(x-a1,y1);c.stroke()}
+  c.globalAlpha=1;
+  // 手前面: 主脚材
+  c.strokeStyle=steel;c.lineWidth=Math.max(1.4,h/52);c.lineCap='butt';
+  c.beginPath();c.moveTo(x-wAt(0),gy);c.lineTo(x-wAt(top),gy-top*h);c.moveTo(x+wAt(0),gy);c.lineTo(x+wAt(top),gy-top*h);c.stroke();
+  // 水平材・X字ブレース
+  c.lineWidth=Math.max(.7,h/150);
+  for(let i=0;i<m;i++){const t0=i/m*top,t1=(i+1)/m*top,y0=gy-t0*h,y1=gy-t1*h,a0=wAt(t0),a1=wAt(t1);
+    c.beginPath();c.moveTo(x-a0,y0);c.lineTo(x+a1,y1);c.moveTo(x+a0,y0);c.lineTo(x-a1,y1);c.stroke();
+    c.beginPath();c.moveTo(x-a1,y1);c.lineTo(x+a1,y1);c.stroke()}
+  // 作業用プラットフォーム(手すり付き)
+  for(const tp of[.38,.62,top]){const yy=gy-tp*h,ww=wAt(tp)+h*.025;c.fillStyle=steel;c.fillRect(x-ww,yy-h*.007,ww*2,h*.011);
+    c.strokeStyle=steel;c.lineWidth=Math.max(.5,h/300);c.beginPath();c.moveTo(x-ww,yy-h*.03);c.lineTo(x+ww,yy-h*.03);c.moveTo(x-ww,yy-h*.007);c.lineTo(x-ww,yy-h*.03);c.moveTo(x+ww,yy-h*.007);c.lineTo(x+ww,yy-h*.03);c.moveTo(x,yy-h*.007);c.lineTo(x,yy-h*.03);c.stroke()}
+  // ラダー・給電線(フィーダー)
+  c.strokeStyle=dk?'#2a2e36':'#3c4350';c.lineWidth=Math.max(.8,h/200);c.beginPath();c.moveTo(x+wAt(0)*.12,gy);c.lineTo(x+wAt(top)*.12,gy-top*h);c.stroke();
+  c.strokeStyle=zn;c.lineWidth=Math.max(.5,h/320);c.beginPath();c.moveTo(x-wAt(0)*.12,gy);c.lineTo(x-wAt(top)*.12,gy-top*h);c.stroke();
+  // パラボラ(マイクロ波)
+  if(h>=90){const dt=.5,dy=gy-dt*h,dr=Math.max(3,h*.05);for(const sgn of[-1]){const dxp=x+sgn*(wAt(dt)+dr*.5);c.fillStyle=dk?'#d9dde5':'#f2f3f5';c.strokeStyle=steel;c.lineWidth=Math.max(.6,h/260);c.beginPath();c.ellipse(dxp,dy,dr*.55,dr,0,0,7);c.fill();c.stroke();c.beginPath();c.moveTo(dxp+dr*.55*-sgn*-1,dy);c.lineTo(x+sgn*wAt(dt),dy);c.stroke()}}
+  // 頂部マスト・UHFアンテナ
+  const ty=gy-top*h;c.strokeStyle=steel;c.lineWidth=Math.max(1.2,h/70);c.beginPath();c.moveTo(x,ty);c.lineTo(x,yt+h*.01);c.stroke();
+  uhf(c,x,yt+h*.03,h,dk,0);
+  // 避雷針・航空障害灯
+  c.strokeStyle=zn;c.lineWidth=Math.max(.6,h/300);c.beginPath();c.moveTo(x,yt+h*.01);c.lineTo(x,yt-h*.035);c.stroke();
+  c.fillStyle='#ff3030';c.beginPath();c.arc(x,yt+h*.005,Math.max(1.2,h*.014),0,7);c.fill();
+  c.restore()}
+function uhf(c,x,y,h,dk,mastKind){
+  // UHFパネルアンテナ(縦に積層・4面)
+  const pw=Math.max(3,h*.075),ph=Math.max(2.4,h*.05),n=mastKind?2:3;
+  for(let i=0;i<n;i++){const yy=y+i*ph*1.3;c.fillStyle=dk?'#eef1f6':'#e6e9ee';c.fillRect(x-pw/2,yy,pw,ph);c.strokeStyle='#4a515c';c.lineWidth=Math.max(.5,h/320);c.strokeRect(x-pw/2,yy,pw,ph);
+    if(ph>5){c.beginPath();for(let q=1;q<5;q++){c.moveTo(x-pw/2,yy+ph*q/5);c.lineTo(x+pw/2,yy+ph*q/5)}c.stroke()}}}
 function drawProfile(){
   const cv=$('pfc');if(!cv)return;const W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
   const dpr=devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
