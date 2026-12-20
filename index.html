@@ -777,7 +777,7 @@ function drawPano(){
       else if(TWG[s.n]){const [kd,th]=TWG[s.n],ht=(+s.h||0)+(+s.ant||0),yb=Y(s.a-deg((th-1)/(s.d*1000))),yt=Y(s.a+deg(1/(s.d*1000))),hh=Math.max(yb-yt,22);(hh>=44?drawLattice2:drawLattice)(ctx,x,yb,yb-hh,kd,dark());yTop=yb-hh-4}
       else{ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-18);ctx.moveTo(x-6,y);ctx.lineTo(x,y-18);ctx.lineTo(x+6,y);ctx.stroke();
       ctx.beginPath();ctx.arc(x,y-20,3,0,7);ctx.fill()}
-      const txt=s.n,tw=ctx.measureText(txt).width+12;
+      const txt=s.n+(s.e==null?'':' '+s.e.toFixed(0)+'dBμ'),tw=ctx.measureText(txt).width+12;
       const bw=tw;
       let r=0;while(srow[r]!==undefined&&srow[r]>x-bw/2-4)r++;srow[r]=x+bw/2;if(r>1)continue;
       const pb=H-38-r*26,pt=pb-22,ly=pt+11;
