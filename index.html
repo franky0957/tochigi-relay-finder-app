@@ -698,9 +698,9 @@ function drawPano(){
         const x=W/2+sd(kb-S.hd)*sc,yb=Y(Math.max(ab,blk2<ab?ab:Math.min(ab,at-0.05))),yt=Y(at),hh=Math.max(yb-yt,10),vxe=Math.max(1,Math.min(6,hh/Math.max(1e-6,(at-ab)*sc))),wb=Math.max(9,45/(kd*1000)*(180/Math.PI)*sc*vxe);
         const fogK=Math.min(.5,kd/60),nv=S.env&&S.env.e<-3,sunL=S.env?sd(S.env.az-kb)>0:true;
         ctx.save();drawKencho(ctx,x,yb,hh,wb,dark(),sunL,nv,fogK*.6,1234);ctx.restore();
-        ctx.font='bold 12px "Zen Kaku Gothic New",sans-serif';const txt='栃木県庁舎 '+KC.h.toFixed(1)+'m '+(kd<10?kd.toFixed(1):Math.round(kd))+'km',tw=ctx.measureText(txt).width+12,ly=Math.min(H-50,yb+16);
-        ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,yb);ctx.lineTo(x,ly-10);ctx.stroke();
-        ctx.fillStyle='#8a3b12';ctx.beginPath();ctx.roundRect(x-tw/2,ly-10,tw,21,5);ctx.fill();
+        ctx.font='bold 10px "Zen Kaku Gothic New",sans-serif';const txt='栃木県庁舎 '+KC.h.toFixed(1)+'m '+(kd<10?kd.toFixed(1):Math.round(kd))+'km',tw=ctx.measureText(txt).width+9,ly=Math.min(H-50,yb+14);
+        ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,yb);ctx.lineTo(x,ly-8);ctx.stroke();
+        ctx.fillStyle='#8a3b12';ctx.beginPath();ctx.roundRect(x-tw/2,ly-8,tw,17,4);ctx.fill();
         ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,x,ly+1)}}}
   // 新幹線の線路
   {const o4={lat:S.lat,lon:S.lon},ho4=Math.max(S.alt,S.gnd||0)+S.rh,sk4=S.sky,nv4=S.env&&S.env.e<-3,hf=dark(),quads=[];
