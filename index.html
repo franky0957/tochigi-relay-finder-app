@@ -729,7 +729,7 @@ function drawPano(){
   }
   // JR駅(栃木県内)
   {const o3={lat:S.lat,lon:S.lon},ho3=Math.max(S.alt,S.gnd||0)+S.rh,sk3=S.sky,nv3=S.env&&S.env.e<-3,rows3=[],cand3=[];
-    for(const st of JRST){const L={lat:st[1],lon:st[2]},d=dist(o3,L);if(d<0.15||d>15)continue;const b=brg(o3,L);if(Math.abs(sd(b-S.hd))>S.fov/2+1)continue;cand3.push([d,b,st,L])}
+    for(const st of JRST){const L={lat:st[1],lon:st[2]},d=dist(o3,L);if(d<0.15||d>10)continue;const b=brg(o3,L);if(Math.abs(sd(b-S.hd))>S.fov/2+1)continue;cand3.push([d,b,st,L])}
     cand3.sort((p,q)=>q[0]-p[0]);                      // 遠い順に描画
     for(const [d,b,st,L] of cand3){
       const g=DEM?demAt(L.lat,L.lon):(S.gnd||0),SH=st[3]?24:11,ab=elev(d,ho3,g),at=elev(d,ho3,g+SH);
