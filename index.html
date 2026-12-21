@@ -27,6 +27,8 @@ h1{font-size:clamp(17px,5.2vw,32px);white-space:nowrap;color:light-dark(#2a7d3a,
 .hdg{background:rgba(10,14,26,.72);color:#fff;border-radius:999px;padding:4px 16px;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
 .focus{margin:0;background:#141a2b;color:#fff;border-left:6px solid var(--acc);padding:10px clamp(16px,4vw,32px);font-size:14px;line-height:1.45;min-height:64px}
 .focus.none{color:#9aa5bb}
+.uask{border:2px solid #d9381e;border-radius:10px;padding:10px 12px;margin:0 0 8px;background:#fff5f2;color:#1a2131;font-size:14px;line-height:1.5}
+.uask .btns{margin-top:8px}
 .ulist{display:flex;flex-direction:column;gap:6px}
 .ulist .ui{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;padding:8px 10px;border:1px solid var(--line,#d9d2c4);border-radius:10px;background:#fff}
 .ulist .ui .nm{font-weight:700;font-size:14px}
@@ -169,6 +171,7 @@ new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:no
       <div class="btns" style="margin-top:6px"><button id="bUDel" style="display:none">選択中の登録地点を削除</button></div>
       <div id="uNav"></div>
       <h3 style="font-size:15px;margin:14px 0 6px">登録地点の一覧</h3>
+      <div id="uAsk"></div>
       <div id="uList" class="ulist"></div>
       <div class="btns"><button id="bUShare" class="pri">チェックした地点を共有</button><button id="bUAll">すべてチェック／解除</button></div>
       <p class="note" id="uShMsg" style="margin:4px 0 0"></p>
@@ -971,20 +974,23 @@ $('bUShare').onclick=async()=>{const m=$('uShMsg');if(!UP.length){m.textContent=
   try{if(navigator.share){await navigator.share({title:'栃木県中継局ファインダー 登録地点',text:'登録地点('+L.length+'件)を共有します。リンクを開くと取り込めます。',url});m.textContent='登録地点 '+L.length+'件を共有しました。'}
     else{await navigator.clipboard.writeText(url);m.textContent='登録地点 '+L.length+'件の共有リンクをコピーしました。メールやチャットに貼り付けて送ってください(受け取った方がリンクを開くか、下の欄に貼り付けると取り込めます)。'}}
   catch(e){if(e&&e.name==='AbortError')return;try{await navigator.clipboard.writeText(url);m.textContent='共有リンクをコピーしました。'}catch(_){m.textContent='共有リンク: '+url}}};
+const askUI=(html,yes,onYes)=>{const el=$('uAsk');el.innerHTML='<div class="uask">'+html+'<div class="btns"><button class="pri" data-y="1">'+yes+'</button><button data-y="0">やめる</button></div></div>';
+  el.onclick=e=>{const b=e.target.closest('button[data-y]');if(!b)return;el.innerHTML='';if(b.dataset.y==='1')onYes()};
+  try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(_){}};
+const mergePts=a=>{for(const r of a){const i=UP.findIndex(u=>u[0]===r[0]);if(i>=0)UP[i]=r;else UP.push(r)}saveUP();fillPre();msg('登録地点を'+a.length+'件取り込みました。下の一覧と「地点を選ぶ」の「登録地点」から選べます。')};
+const askImport=a=>askUI('共有された登録地点 '+a.length+'件（'+esc(a.slice(0,3).map(x=>x[0]).join('、'))+(a.length>3?' ほか':'')+'）を取り込みますか？<br><small>同じ名前の地点は上書きされます。</small>','取り込む',()=>mergePts(a));
 const importPts=code=>{try{const a=b64d(code).filter(x=>Array.isArray(x)&&x[0]&&isFinite(x[1])&&isFinite(x[2])).map(x=>[String(x[0]).slice(0,30),+x[1],+x[2],isFinite(x[3])?+x[3]:0]);
   if(!a.length){msg('取り込める地点がありませんでした。',1);return 0}
-  if(!confirm('共有された登録地点 '+a.length+'件('+a.slice(0,3).map(x=>x[0]).join('、')+(a.length>3?' ほか':'')+')を取り込みますか?\n同じ名前の地点は上書きされます。'))return 0;
-  for(const r of a){const i=UP.findIndex(u=>u[0]===r[0]);if(i>=0)UP[i]=r;else UP.push(r)}saveUP();fillPre();msg('登録地点を'+a.length+'件取り込みました。下の一覧と「地点を選ぶ」の「登録地点」から選べます。');return a.length}catch(e){msg('共有リンクの内容を読み取れませんでした。',1);return 0}};
+  askImport(a);return a.length}catch(e){msg('共有リンクの内容を読み取れませんでした。',1);return 0}};
 $('uList').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b){const i=+b.dataset.i,u=UP[i];if(!u)return;
     if(b.dataset.a==='use'){stopGps();Object.assign(S,{lat:+u[1],lon:+u[2],alt:isFinite(u[3])?+u[3]:S.alt,src:'手動(登録地点: '+u[0]+')',addr:null,acc:null});$('pre').value='u'+i;$('bUDel').style.display='';updUNav();compute();msg('登録地点「'+u[0]+'」を使用しています。')}
-    else if(b.dataset.a==='del'){if(confirm('登録地点「'+u[0]+'」を削除しますか?')){UP.splice(i,1);UCK.delete(u[0]);saveUP();fillPre();updUNav();$('bUDel').style.display='none'}}return}
+    else if(b.dataset.a==='del'){askUI('登録地点「'+esc(u[0])+'」を削除しますか？','削除する',()=>{const k=UP.findIndex(x=>x[0]===u[0]);if(k<0)return;UP.splice(k,1);UCK.delete(u[0]);saveUP();fillPre();updUNav();$('bUDel').style.display='none';msg('登録地点「'+u[0]+'」を削除しました。')})}return}
   const c=e.target.closest('input[type=checkbox][data-i]');if(c){const u=UP[+c.dataset.i];if(u){c.checked?UCK.add(u[0]):UCK.delete(u[0])}}});
 $('bUAll').onclick=()=>{if(UCK.size===UP.length)UCK.clear();else UP.forEach(u=>UCK.add(u[0]));renderUP()};
 $('bUImp').onclick=()=>{const v=($('uImp').value||'').trim();if(!v){msg('共有リンクを貼り付けてください。',1);return}const k=v.indexOf('pts=');if(importPts(k>=0?v.slice(k+4):v))$('uImp').value=''};
 (function impHash(){const h=location.hash||'';const k=h.indexOf('pts=');if(k<0)return;
   try{const a=b64d(h.slice(k+4)).filter(x=>Array.isArray(x)&&x[0]&&isFinite(x[1])&&isFinite(x[2])).map(x=>[String(x[0]).slice(0,30),+x[1],+x[2],isFinite(x[3])?+x[3]:0]);
-    if(a.length&&confirm('共有された登録地点 '+a.length+'件('+a.slice(0,3).map(x=>x[0]).join('、')+(a.length>3?' ほか':'')+')を取り込みますか?\n同じ名前の地点は上書きされます。')){
-      for(const r of a){const i=UP.findIndex(u=>u[0]===r[0]);if(i>=0)UP[i]=r;else UP.push(r)}saveUP();fillPre();msg('登録地点を'+a.length+'件取り込みました。「地点を選ぶ」の「登録地点」から選べます。')}}
+    if(a.length)askImport(a)}
   catch(e){msg('共有リンクの内容を読み取れませんでした。',1)}
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}})();
 $('bUDel').onclick=()=>{const v=$('pre').value;if(!v||v[0]!=='u')return;const u=UP[+v.slice(1)];if(!u)return;UP.splice(+v.slice(1),1);saveUP();fillPre();$('bUDel').style.display='none';updUNav();msg('登録地点「'+u[0]+'」を削除しました。')};
