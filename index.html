@@ -968,7 +968,7 @@ async function adSearch(){
 let PF=null;
 function pfFill(){const sel=$('pfSel');if(!sel)return;const cur=PF||sel.value,L=TA.filter(s=>s.e!=null).slice();
   sel.innerHTML=L.map(s=>`<option value="${esc(s.n)}">${esc(s.n)}（${s.d.toFixed(1)}km・${esc(lvl(s.eJ)[0])}）</option>`).join('');
-  const ok=L.find(s=>s.n===cur)||L[0];if(ok){sel.value=ok.n;PF=ok.n}drawProfile();try{hlFreq()}catch(_){}}
+  const ok=L.find(s=>s.n===cur)||L[0];if(ok){sel.value=ok.n;PF=ok.n}try{drawProfile()}catch(err){$('pfInfo').textContent='断面図の描画でエラーが発生しました: '+(err&&err.message||err)}try{hlFreq()}catch(_){}}
 
 /* ---- 宇都宮タワー(八幡山): 赤本データの鉄塔高70m・東京タワー型の赤白塗り電波塔(展望室は地上30m) ---- */
 const TWR={'宇都宮':{h:70,deck:30,base:150}};
@@ -1244,6 +1244,7 @@ function drawProfile(){
   const fz=F(xs[mi]),pk=tr.reduce((a,v,i)=>v>tr[a]?i:a,0);
   $('pfInfo').innerHTML=`<b>${esc(s.n)}</b>（${esc(s.ch||'-')}ch）→ 現在地　距離 ${D.toFixed(1)} km／送信アンテナ海抜 ${Math.round(ht)} m／受信点海抜 ${Math.round(ho)} m（地盤${Math.round(gnd)} m＋受信高${S.rh} m）<br>`+(!blk?`見通し：直接波と地形の最小間隔 ${mn.toFixed(0)} m（第1フレネルゾーン半径 ${fz.toFixed(0)} m・${mn>=fz?'確保':'一部が地形に掛かる'}）`:(mn<0?`見通し外：${xs[mi].toFixed(1)} km 地点で直接波より地形が ${(-mn).toFixed(0)} m 高い`:`見通し外(山影の可能性)：${xs[mi].toFixed(1)} km 地点付近で直接波との間隔が ${mn.toFixed(0)} m と小さく、回折損失 ${s.loss.toFixed(0)} dB を見込んでいます`))+`　最高地点 約${Math.round(tr[pk])} m（${xs[pk].toFixed(1)} km）<br>縦横比: 縦方向を約${Math.round((hi-lo)/ph/(D*1000/pw)*0+ (D*1000/pw)/((hi-lo)/ph))}倍に強調して表示しています。`}
 $('pfSel').onchange=e=>{PF=e.target.value;drawProfile();hlFreq()};addEventListener('resize',()=>{try{drawProfile()}catch(e){}});
+try{new ResizeObserver(()=>{try{drawProfile()}catch(e){}}).observe($('pfc'))}catch(e){}
 $('bAd').onclick=adSearch;$('iAd').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();adSearch()}});
 /* ---- consult memo ---- */
 function renderMemo(){
