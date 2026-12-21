@@ -27,6 +27,10 @@ h1{font-size:clamp(17px,5.2vw,32px);white-space:nowrap;color:light-dark(#2a7d3a,
 .hdg{background:rgba(10,14,26,.72);color:#fff;border-radius:999px;padding:4px 16px;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
 .focus{margin:0;background:#141a2b;color:#fff;border-left:6px solid var(--acc);padding:10px clamp(16px,4vw,32px);font-size:14px;line-height:1.45;min-height:64px}
 .focus.none{color:#9aa5bb}
+.navs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.navs a{display:inline-block;padding:7px 12px;border-radius:999px;background:#2f6fd6;color:#fff;font-size:13px;font-weight:700;text-decoration:none;line-height:1.2}
+.navs a.ap{background:#3a3f4e}
+.card .navs a{color:#fff}
 .focus b{font-size:20px;display:block}
 .ctrl{display:flex;flex-wrap:wrap;gap:8px;padding:12px clamp(16px,4vw,32px);align-items:center}
 button,select,input{font:inherit;font-size:16px;color:var(--ink)}
@@ -170,6 +174,7 @@ new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:no
     <h2 style="white-space:nowrap;font-size:clamp(15px,4.6vw,22px)">伝搬路断面図（中継局→現在地）</h2>
     <div class="row" style="grid-template-columns:1fr"><div><label for="pfSel">中継局</label><select id="pfSel"></select></div></div>
     <canvas id="pfc" aria-label="中継局から現在地までの地形断面図" style="width:100%;height:260px;display:block;margin-top:8px"></canvas>
+    <div id="pfNav" class="navs-wrap"></div>
     <p id="pfInfo" class="note"></p>
     <p class="note">標高メッシュ(約60m)による断面を、標高に応じた配色・陰影と樹木の絵で立体的に表現しています(樹木や家は雰囲気を示す飾りで、実際の植生・建物ではありません)。地球の丸みは等価地球半径係数で補正し、直接波の経路(黄線。見通し外は赤線)と第1フレネルゾーン(点線)を表示します。局の行をタップすると、この図の中継局も切り替わります。</p>
   </section>
@@ -802,8 +807,8 @@ function drawPano(){
   $('hdg').textContent=`${Math.round(norm(S.hd))}° ${dir16(S.hd)}${S.cmp?' ・コンパス':''}`;
   const f=$('focus');
   const byDir=focS&&focS.e!=null?focS:null,bs=byDir||(T.length?T:TA).filter(s=>s.e!=null).sort((x,y)=>y.e-x.e)[0];
-  if(bs){f.innerHTML=`<small style="display:block;color:#9aa5bb;font-size:12px">${byDir?'方位で選択した中継局':'最大電界強度の中継局'}</small><b>${esc(bs.n)}${bs.ch?' '+esc(bs.ch)+'ch':''}</b>電界強度 ${bs.e.toFixed(0)} dBμV/m ・ ${esc(lvl(bs.eJ)[0])}<br>${dir16(bs.b)} ${bs.b.toFixed(0)}° ・ 距離 ${bs.d.toFixed(1)} km ・ 仰角 ${bs.a.toFixed(2)}°`;f.style.borderLeftColor=ecol(bs.e)}
-  else{f.innerHTML='中継局のデータがありません。';f.style.borderLeftColor=''}f.classList.toggle('none',!bs);
+  if(bs){const fh=`<small style="display:block;color:#9aa5bb;font-size:12px">${byDir?'方位で選択した中継局':'最大電界強度の中継局'}</small><b>${esc(bs.n)}${bs.ch?' '+esc(bs.ch)+'ch':''}</b>電界強度 ${bs.e.toFixed(0)} dBμV/m ・ ${esc(lvl(bs.eJ)[0])}<br>${dir16(bs.b)} ${bs.b.toFixed(0)}° ・ 距離 ${bs.d.toFixed(1)} km ・ 仰角 ${bs.a.toFixed(2)}°<br>${navLinks(bs)}`;if(f.dataset.k!==fh){f.innerHTML=fh;f.dataset.k=fh}f.style.borderLeftColor=ecol(bs.e)}
+  else{f.innerHTML='中継局のデータがありません。';f.dataset.k='';f.style.borderLeftColor=''}f.classList.toggle('none',!bs);
 }
 
 /* ---------- radar ---------- */
@@ -967,6 +972,9 @@ async function adSearch(){
   box.innerHTML='候補を選んでください：<div class="btns" style="margin-top:6px"></div>';
   const w=box.querySelector('.btns');r.forEach(c=>{const b=document.createElement('button');b.textContent=c.city+' '+c.town;b.onclick=()=>adUse(c);w.appendChild(b)})}
 
+/* ---- 中継局へのナビ ---- */
+function navLinks(s){if(!s||!isFinite(s.lat)||!isFinite(s.lon))return '';const q=(+s.lat).toFixed(6)+','+(+s.lon).toFixed(6);
+  return `<span class="navs"><a href="https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=driving" target="_blank" rel="noopener">Googleマップでナビ</a><a class="ap" href="https://maps.apple.com/?daddr=${q}&dirflg=d" target="_blank" rel="noopener">Appleマップでナビ</a></span>`}
 /* ---- profile ---- */
 let PF=null;
 function pfFill(){const sel=$('pfSel');if(!sel)return;let cur=PF||sel.value,L=TA.filter(s=>s.e!=null).slice();if(!L.length)L=TA.slice();
@@ -1188,7 +1196,8 @@ function uhf(c,x,y,h,dk,mastKind){
 function drawProfile(){
   const cv=$('pfc');if(!cv)return;const W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
   const dpr=devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
-  const s=TA.find(t=>t.n===PF);if(!s||!DEM){$('pfInfo').textContent=DEM?'中継局を選択してください。':'標高データを読み込み中です。';return}
+  const s=TA.find(t=>t.n===PF);{const nv=$('pfNav');if(nv){const h=s?'<div style="margin-top:8px;font-size:13px">この中継局へのナビ（現在地から）</div>'+navLinks(s)+'<div class="note" style="margin-top:4px">送信所は山上・私有地の場合があります。立入りは管理者の許可を得て、道路状況にご注意ください。</div>':'';if(nv.dataset.k!==h){nv.innerHTML=h;nv.dataset.k=h}}}
+  if(!s||!DEM){$('pfInfo').textContent=DEM?'中継局を選択してください。':'標高データを読み込み中です。';return}
   const dk=dark(),ink=dk?'#e8ecf4':'#1a2131',txt=dk?'#c6cfe0':'#33405a';
   const D=s.d,N=Math.max(80,Math.min(700,Math.round(D*14))),gnd=Math.max(S.alt,demAt(S.lat,S.lon)),ho=gnd+S.rh,ht=(+s.h||0)+(+s.ant||0);
   const bul=x=>x*(D-x)*1e6*(1-K)/(2*R*1000);
