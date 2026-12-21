@@ -343,7 +343,10 @@ const PAT={'足利':{"h":[3.4,3.2,3.1,2.9,2.8,2.7,2.6,2.5,2.4,2.3,2.3,2.3,2.3,2.
 const HG={"みかも山":5.9,"矢板":10.0,"今市":20.0,"日光清滝":20.0,"足尾":12.0,"馬頭":17.0,"鹿沼":14.0,"黒羽前田":21.0,"黒羽須賀川":24.5,"那須伊王野":17.5,"那須芦野":14.0,"鹿沼板荷":14.0,"烏山向田":17.5,"那須稲沢":14.0,"黒羽中野内":14.0,"益子上大羽":14.9,"那須寄居":20.0,"那須成沢":14.0,"烏山神長":14.0,"南那須志鳥":14.0,"喜連川":17.0,"葛生":12.0,"日光広久保":14.0,"黒羽川上":14.0,"鬼怒藤原":14.9,"宇都宮":70.0,"足利":46.9,"中禅寺湖":20.0,"足利名草":28.0,"黒羽須賀川下":15.0,"上河内":25.0,"岩舟":7.7,"塩谷船生":28.0,"日光所野":17.5,"閑馬宮内":14.0,"閑馬":14.0,"那須高原":3,"益子":24.5,"足利五十部":24.5,"都賀大柿":21.0,"葛生牧町":14.9,"葛生仙波":14.9,"栃木大森":21.0,"鴻野山":28.0,"足利月谷":14.0,"日光山口":24.5,"足利西宮":14.0,"名草上町":14.0};
 const LS='tochigi-yama-st4';
 let ST=DEF_ST;
-try{const s=JSON.parse(localStorage.getItem(LS));if(Array.isArray(s)&&s.length)ST=s}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(LS));if(Array.isArray(s)&&s.length){
+  const f=s.map(o=>{const q={...o};for(const k of ['lat','lon','h','ant','erp','hg'])if(q[k]!==undefined&&q[k]!==null&&q[k]!=='')q[k]=+q[k];return q}).filter(o=>o&&o.n&&isFinite(o.lat)&&isFinite(o.lon));
+  const withErp=f.filter(o=>+o.erp>0).length;
+  if(f.length&&withErp>=f.length/2)ST=f;else localStorage.removeItem(LS)}}catch(e){}
 
 const S={lat:36.559,lon:139.8985,alt:110,src:'手動(宇都宮駅)',acc:null,hd:315,tgt:315,pitch:0,rh:4,wx:'clear',tm:null,env:null,fov:80,showSt:true,showMap:'gsi',light:true,showNl:false,showCalc:false,gain:10.5,ant:'14',fd:0,decl:-7.4,cmp:false,range:60};
 let P=[],T=[],TA=[],dirty=true;
@@ -966,7 +969,7 @@ async function adSearch(){
 
 /* ---- profile ---- */
 let PF=null;
-function pfFill(){const sel=$('pfSel');if(!sel)return;const cur=PF||sel.value,L=TA.filter(s=>s.e!=null).slice();
+function pfFill(){const sel=$('pfSel');if(!sel)return;let cur=PF||sel.value,L=TA.filter(s=>s.e!=null).slice();if(!L.length)L=TA.slice();
   sel.innerHTML=L.map(s=>`<option value="${esc(s.n)}">${esc(s.n)}（${s.d.toFixed(1)}km・${esc(lvl(s.eJ)[0])}）</option>`).join('');
   const ok=L.find(s=>s.n===cur)||L[0];if(ok){sel.value=ok.n;PF=ok.n}try{drawProfile()}catch(err){$('pfInfo').textContent='断面図の描画でエラーが発生しました: '+(err&&err.message||err)}try{hlFreq()}catch(_){}}
 
