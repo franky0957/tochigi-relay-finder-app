@@ -37,6 +37,7 @@ h1{font-size:clamp(17px,5.2vw,32px);white-space:nowrap;color:light-dark(#2a7d3a,
 .utbl td.r{text-align:right;font-variant-numeric:tabular-nums}
 .utbl .ac{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
 .utbl .ac button,.utbl .ac a{min-height:32px;padding:4px 8px;justify-content:center;font-size:11px;border-radius:8px;border:1px solid #c9c2b2;background:#faf7f0;color:#1a2131;text-decoration:none;font-weight:600;display:inline-flex;align-items:center}
+.utbl .ac button:disabled{opacity:.35}
 .utbl input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0}
 .ulist .empty{font-size:13px;color:#6b7488}
 .navs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
@@ -175,7 +176,7 @@ new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:no
       <h3 style="font-size:15px;margin:14px 0 6px">登録地点の一覧</h3>
       <div id="uAsk"></div>
       <div id="uList" class="ulist"></div>
-      <div class="btns"><button id="bUShare" class="pri">チェックした地点を共有</button><button id="bUAll">すべてチェック／解除</button></div>
+      <div class="btns"><button id="bUShare" class="pri">チェックした地点を共有</button><button id="bUAll">すべてチェック／解除</button><button id="bUSort">名前順に並べ替え</button></div>
       <p class="note" id="uShMsg" style="margin:4px 0 0"></p>
       <div class="row" style="grid-template-columns:1fr auto;align-items:end;margin-top:8px"><div><label for="uImp">共有リンク（または共有コード）を貼り付けて取り込む</label><input id="uImp" placeholder="共有リンクを貼り付け" style="min-width:0"></div><button id="bUImp" style="min-height:44px;white-space:nowrap">取り込む</button></div>
       <p class="note">緯度・経度は「度.分.秒」(例 36.34.13)で表示・入力します(10進数も可)。GPSの標高が取得できない場合は手入力してください。見通し判定の精度に影響します。住所検索は町丁目の代表点（番地までの精度ではありません）です。正確な地点は座標の直接入力またはGPSをお使いください。</p>
@@ -955,7 +956,7 @@ const updUNav=()=>{const v=$('pre').value,u=v&&v[0]==='u'?UP[+v.slice(1)]:null;$
 const UCK=new Set();
 const renderUP=()=>{const el=$('uList');if(!el)return;
   if(!UP.length){el.innerHTML='<div class="empty">登録地点はまだありません。座標を表示した状態で「現在地を登録」を押してください。</div>';return}
-  el.innerHTML='<table class="utbl"><thead><tr><th>共有</th><th>名前・操作</th><th>緯度</th><th>経度</th><th>標高</th></tr></thead><tbody>'+UP.map((u,i)=>{const q=(+u[1]).toFixed(6)+','+(+u[2]).toFixed(6);return `<tr><td><input type="checkbox" data-i="${i}" aria-label="共有に含める" ${UCK.has(u[0])?'checked':''}></td><td class="n">${esc(u[0])}<div class="ac"><button data-a="use" data-i="${i}">使う</button><a href="https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=driving" target="_blank" rel="noopener">Google</a><a href="https://maps.apple.com/?daddr=${q}&dirflg=d" target="_blank" rel="noopener">Apple</a><button data-a="del" data-i="${i}">削除</button></div></td><td class="r">${(+u[1]).toFixed(4)}</td><td class="r">${(+u[2]).toFixed(4)}</td><td class="r">${Math.round(u[3]||0)}</td></tr>`}).join('')+'</tbody></table>'};
+  el.innerHTML='<table class="utbl"><thead><tr><th>共有</th><th>名前・操作</th><th>緯度</th><th>経度</th><th>標高</th></tr></thead><tbody>'+UP.map((u,i)=>{const q=(+u[1]).toFixed(6)+','+(+u[2]).toFixed(6);return `<tr><td><input type="checkbox" data-i="${i}" aria-label="共有に含める" ${UCK.has(u[0])?'checked':''}></td><td class="n">${esc(u[0])}<div class="ac"><button data-a="use" data-i="${i}">使う</button><a href="https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=driving" target="_blank" rel="noopener">Google</a><a href="https://maps.apple.com/?daddr=${q}&dirflg=d" target="_blank" rel="noopener">Apple</a><button data-a="up" data-i="${i}" aria-label="上へ" ${i?'':'disabled'}>▲</button><button data-a="dn" data-i="${i}" aria-label="下へ" ${i<UP.length-1?'':'disabled'}>▼</button><button data-a="del" data-i="${i}">削除</button></div></td><td class="r">${(+u[1]).toFixed(4)}</td><td class="r">${(+u[2]).toFixed(4)}</td><td class="r">${Math.round(u[3]||0)}</td></tr>`}).join('')+'</tbody></table>'};
 const saveUP=()=>{try{localStorage.setItem(LSU,JSON.stringify(UP))}catch(e){}};
 const fillPre=()=>{try{renderUP()}catch(_){}$('pre').innerHTML='<option value="">— 地点を選択 —</option>'+(UP.length?'<optgroup label="登録地点">'+UP.map((u,i)=>`<option value="u${i}">${esc(u[0])}</option>`).join('')+'</optgroup>':'')+'<optgroup label="主な地点">'+PRESETS.map((p,i)=>`<option value="p${i}">${esc(p[0])}</option>`).join('')+'</optgroup><optgroup label="中継局の送信所(全'+ST.length+'局)">'+[...ST].map((x,i)=>[x,i]).sort((a,b)=>(RDG[a[0].n]||a[0].n).localeCompare(RDG[b[0].n]||b[0].n,'ja')).map(([x,i])=>`<option value="s${i}">${esc(x.n)}${x.ch?' ('+esc(x.ch)+'ch)':''}</option>`).join('')+'</optgroup>'};
 fillPre();
@@ -986,8 +987,10 @@ const importPts=code=>{try{const a=b64d(code).filter(x=>Array.isArray(x)&&x[0]&&
   askImport(a);return a.length}catch(e){msg('共有リンクの内容を読み取れませんでした。',1);return 0}};
 $('uList').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b){const i=+b.dataset.i,u=UP[i];if(!u)return;
     if(b.dataset.a==='use'){stopGps();Object.assign(S,{lat:+u[1],lon:+u[2],alt:isFinite(u[3])?+u[3]:S.alt,src:'手動(登録地点: '+u[0]+')',addr:null,acc:null});$('pre').value='u'+i;$('bUDel').style.display='';updUNav();compute();msg('登録地点「'+u[0]+'」を使用しています。')}
+    else if(b.dataset.a==='up'||b.dataset.a==='dn'){const k=i+(b.dataset.a==='up'?-1:1);if(k<0||k>=UP.length)return;[UP[i],UP[k]]=[UP[k],UP[i]];saveUP();fillPre();updUNav();$('bUDel').style.display='none'}
     else if(b.dataset.a==='del'){askUI('登録地点「'+esc(u[0])+'」を削除しますか？','削除する',()=>{const k=UP.findIndex(x=>x[0]===u[0]);if(k<0)return;UP.splice(k,1);UCK.delete(u[0]);saveUP();fillPre();updUNav();$('bUDel').style.display='none';msg('登録地点「'+u[0]+'」を削除しました。')})}return}
   const c=e.target.closest('input[type=checkbox][data-i]');if(c){const u=UP[+c.dataset.i];if(u){c.checked?UCK.add(u[0]):UCK.delete(u[0])}}});
+$('bUSort').onclick=()=>{UP.sort((x,y)=>String(x[0]).localeCompare(String(y[0]),'ja'));saveUP();fillPre();updUNav();$('bUDel').style.display='none';msg('登録地点を名前順に並べ替えました。')};
 $('bUAll').onclick=()=>{if(UCK.size===UP.length)UCK.clear();else UP.forEach(u=>UCK.add(u[0]));renderUP()};
 $('bUImp').onclick=()=>{const v=($('uImp').value||'').trim();if(!v){msg('共有リンクを貼り付けてください。',1);return}const k=v.indexOf('pts=');if(importPts(k>=0?v.slice(k+4):v))$('uImp').value=''};
 (function impHash(){const h=location.hash||'';const k=h.indexOf('pts=');if(k<0)return;
