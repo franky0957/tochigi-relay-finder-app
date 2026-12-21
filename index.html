@@ -157,6 +157,9 @@ new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:no
       <div class="row" style="grid-template-columns:1fr"><div><label for="iAnt">受信アンテナ（UHF）</label><select id="iAnt"><option value="0">基準ダイポール（利得0dBd）</option><option value="14" selected>八木 14素子（6.8〜10.5dBd・ch依存）</option><option value="20">八木 20素子（約12dBd）</option><option value="x">手動（利得を直接入力）</option></select></div></div>
       <div class="row" style="grid-template-columns:repeat(3,minmax(0,1fr));align-items:end"><div><label for="iRh" style="white-space:nowrap">受信点高 m</label><input id="iRh" inputmode="decimal" value="4"></div><div><label for="iGn" style="white-space:nowrap">利得 dB</label><input id="iGn" inputmode="decimal" value="6.8〜10.5"></div><div><label for="iFd" style="white-space:nowrap">ケーブル損失 dB</label><input id="iFd" inputmode="decimal" value="0"></div></div>
       <div class="btns"><button id="bSet">この座標を使う</button></div>
+      <div class="row" style="grid-template-columns:1fr auto;align-items:end;margin-top:8px"><div><label for="ptName">登録名（現在の緯度・経度を地点として登録）</label><input id="ptName" maxlength="30" placeholder="例: 自宅アンテナ" style="min-width:0"></div><button id="bReg" class="pri" style="min-height:44px;white-space:nowrap">現在地を登録</button></div>
+      <div class="btns" style="margin-top:6px"><button id="bUDel" style="display:none">選択中の登録地点を削除</button></div>
+      <div id="uNav"></div>
       <p class="note">緯度・経度は「度.分.秒」(例 36.34.13)で表示・入力します(10進数も可)。GPSの標高が取得できない場合は手入力してください。見通し判定の精度に影響します。住所検索は町丁目の代表点（番地までの精度ではありません）です。正確な地点は座標の直接入力またはGPSをお使いください。</p>
       <h2 style="font-size:17px;margin:14px 0 8px">受信相談メモ</h2>
       <textarea id="memo" readonly rows="11" style="width:100%;font-size:13px;line-height:1.5"></textarea>
@@ -929,12 +932,21 @@ function loop(){
 
 /* ---------- events ---------- */
 const RDG=Object.fromEntries('上河内:かみのかわち,中禅寺湖:ちゅうぜんじこ,今市:いまいち,刈生田:かりうだ,南那須志鳥:みなみなすしとり,名草上町:なぐさかみちょう,喜連川:きつれがわ,塩谷船生:しおやふにゅう,宇都宮:うつのみや,岩舟:いわふね,みかも山:みかもやま,日光山口:にっこうやまぐち,日光広久保:にっこうひろくぼ,日光所野:にっこうところの,日光清滝:にっこうきよたき,栃木大森:とちぎおおもり,烏山向田:からすやまむかいだ,烏山神長:からすやまかなが,益子:ましこ,益子上大羽:ましこかみおおば,矢板:やいた,葛生:くずう,葛生仙波:くずうせんば,葛生牧町:くずうまきちょう,足利:あしかが,足利五十部:あしかがいかべ,足利名草:あしかがなぐさ,足利月谷:あしかがつきや,足利西宮:あしかがにしのみや,足尾:あしお,那須伊王野:なすいおうの,那須寄居:なすよりい,那須成沢:なすなるさわ,那須稲沢:なすいなざわ,那須芦野:なすあしの,那須高原:なすこうげん,都賀大柿:つがおおがき,閑馬:かんま,閑馬宮内:かんまみやうち,馬頭:ばとう,鬼怒藤原:きぬふじわら,鴻野山:こうのやま,鹿沼:かぬま,鹿沼板荷:かぬまいたが,黒羽中野内:くろばねなかのうち,黒羽前田:くろばねまえだ,黒羽川上:くろばねかわかみ,黒羽須賀川:くろばねすかがわ,黒羽須賀川下:くろばねすかがわしも'.split(',').map(s=>s.split(':')));
-const fillPre=()=>{$('pre').innerHTML='<option value="">— 地点を選択 —</option><optgroup label="主な地点">'+PRESETS.map((p,i)=>`<option value="p${i}">${esc(p[0])}</option>`).join('')+'</optgroup><optgroup label="中継局の送信所(全'+ST.length+'局)">'+[...ST].map((x,i)=>[x,i]).sort((a,b)=>(RDG[a[0].n]||a[0].n).localeCompare(RDG[b[0].n]||b[0].n,'ja')).map(([x,i])=>`<option value="s${i}">${esc(x.n)}${x.ch?' ('+esc(x.ch)+'ch)':''}</option>`).join('')+'</optgroup>'};
+const LSU='tochigi-mypts';let UP=[];try{const u=JSON.parse(localStorage.getItem(LSU));if(Array.isArray(u))UP=u.filter(x=>Array.isArray(x)&&x[0]&&isFinite(x[1])&&isFinite(x[2]))}catch(e){}
+const updUNav=()=>{const v=$('pre').value,u=v&&v[0]==='u'?UP[+v.slice(1)]:null;$('uNav').innerHTML=u?'<div style="font-size:13px;margin-top:6px">登録地点「'+esc(u[0])+'」へのナビ</div>'+navLinks({lat:u[1],lon:u[2]}):''};
+const saveUP=()=>{try{localStorage.setItem(LSU,JSON.stringify(UP))}catch(e){}};
+const fillPre=()=>{$('pre').innerHTML='<option value="">— 地点を選択 —</option>'+(UP.length?'<optgroup label="登録地点">'+UP.map((u,i)=>`<option value="u${i}">${esc(u[0])}</option>`).join('')+'</optgroup>':'')+'<optgroup label="主な地点">'+PRESETS.map((p,i)=>`<option value="p${i}">${esc(p[0])}</option>`).join('')+'</optgroup><optgroup label="中継局の送信所(全'+ST.length+'局)">'+[...ST].map((x,i)=>[x,i]).sort((a,b)=>(RDG[a[0].n]||a[0].n).localeCompare(RDG[b[0].n]||b[0].n,'ja')).map(([x,i])=>`<option value="s${i}">${esc(x.n)}${x.ch?' ('+esc(x.ch)+'ch)':''}</option>`).join('')+'</optgroup>'};
 fillPre();
-$('pre').onchange=e=>{const v=e.target.value;if(!v)return;stopGps();
-  if(v[0]==='p'){const p=PRESETS[+v.slice(1)];Object.assign(S,{lat:p[1],lon:p[2],alt:p[3],src:'手動('+p[0]+')',addr:null,acc:null})}
+$('pre').onchange=e=>{const v=e.target.value;$('bUDel').style.display=v&&v[0]==='u'?'':'none';updUNav();if(!v)return;stopGps();
+  if(v[0]==='u'){const u=UP[+v.slice(1)];if(!u)return;Object.assign(S,{lat:+u[1],lon:+u[2],alt:isFinite(u[3])?+u[3]:S.alt,src:'手動(登録地点: '+u[0]+')',addr:null,acc:null})}
+  else if(v[0]==='p'){const p=PRESETS[+v.slice(1)];Object.assign(S,{lat:p[1],lon:p[2],alt:p[3],src:'手動('+p[0]+')',addr:null,acc:null})}
   else{const x=ST[+v.slice(1)];Object.assign(S,{lat:+x.lat,lon:+x.lon,alt:(+x.h||0)+(+x.ant||0),src:'手動(送信所: '+x.n+')',addr:null,acc:null})}
   compute()};
+$('bReg').onclick=()=>{let nm=($('ptName').value||'').trim();if(!isFinite(S.lat)||!isFinite(S.lon)){msg('現在地が未設定のため登録できません。',1);return}
+  if(!nm)nm=S.lat.toFixed(5)+','+S.lon.toFixed(5);
+  const rec=[nm,+S.lat.toFixed(6),+S.lon.toFixed(6),Math.round(S.alt||0)],k=UP.findIndex(u=>u[0]===nm);if(k>=0)UP[k]=rec;else UP.push(rec);
+  saveUP();fillPre();const i=UP.findIndex(u=>u[0]===nm);$('pre').value='u'+i;$('bUDel').style.display='';updUNav();$('ptName').value='';msg('「'+nm+'」を登録しました(この端末のブラウザに保存)。')};
+$('bUDel').onclick=()=>{const v=$('pre').value;if(!v||v[0]!=='u')return;const u=UP[+v.slice(1)];if(!u)return;UP.splice(+v.slice(1),1);saveUP();fillPre();$('bUDel').style.display='none';updUNav();msg('登録地点「'+u[0]+'」を削除しました。')};
 /* ---- address search ---- */
 let ADR=null;
 const adN=t=>t.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[－−‐―]/g,'-').replace(/[\s　]+/g,'').replace(/[ヶケが]/g,'ケ').replace(/大字/g,'').replace(/栃木県/g,'');
