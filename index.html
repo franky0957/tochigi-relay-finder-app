@@ -1324,11 +1324,11 @@ $('bAd').onclick=adSearch;$('iAd').addEventListener('keydown',e=>{if(e.key==='En
 function renderMemo(){
   const el=$('memo');if(!el)return;
   const pol=s=>(/([HV])偏波/.exec(s.memo||'')||[])[1]||'-';
-  const line=s=>'  '+s.n+(s.ch?' '+s.ch+'ch':'')+' '+pol(s)+'偏波 '+dir16(s.b)+' '+s.b.toFixed(0)+'° '+s.d.toFixed(1)+'km '+(s.e==null?'-':s.e.toFixed(0))+'dBμV/m(端子電圧 '+(s.vt==null?'-':s.vt.toFixed(1))+'dBμV)'+(s.los?'':' (山影 -'+s.loss.toFixed(0)+'dB)');
-  const a=TA.filter(s=>s.los&&s.eJ!=null&&s.eJ>=55),b=TA.filter(s=>!s.los&&s.eJ!=null&&s.eJ>=55);
-  el.value=['【受信相談メモ】','場所: '+(S.addr||S.src),'座標: '+fmtDMS(S.lat)+', '+fmtDMS(S.lon)+' / 地形標高 '+Math.round(S.gnd||S.alt)+'m','計算条件: 受信点高 '+S.rh+'m / '+($('iAnt').value==='x'?'アンテナ利得 '+S.gain+'dBd':$('iAnt').selectedOptions[0].textContent.replace(/（.*）/,'')+' 利得'+(S.ant==='14'?'6.8〜10.5(ch依存)':S.gain)+'dBd')+'(各局の方向へアンテナを向けた場合) / ケーブル損失 '+S.fd+'dB','',
-   '見通しのある局（55dBμV/m以上・強い順）:',a.length?a.map(line).join('\n'):'  なし','',
-   '山影となる局（55dBμV/m以上・回折損失を加味）:',b.length?b.map(line).join('\n'):'  なし','',
+  const line=s=>'  '+s.n+(s.ch?' '+s.ch+'ch':'')+' / アンテナ方向 '+dir16(s.b)+' '+s.b.toFixed(0)+'°(真方位) / '+pol(s)+'偏波'+(pol(s)==='V'?'(アンテナ垂直設置)':pol(s)==='H'?'(アンテナ水平設置)':'')+' / '+s.d.toFixed(1)+'km / 電界強度 '+(s.e==null?'-':s.e.toFixed(0))+'dBμV/m'+(s.los?'':' (山影 -'+s.loss.toFixed(0)+'dB加味)');
+  const ok=TA.filter(s=>s.e!=null&&s.e>=50).sort((x,y)=>y.e-x.e),ot=TA.filter(s=>s.e!=null&&s.e>=35&&s.e<50).sort((x,y)=>y.e-x.e);
+  el.value=['【受信相談メモ】','場所: '+(S.addr||S.src),'座標: '+fmtDMS(S.lat)+', '+fmtDMS(S.lon)+' / 地形標高 '+Math.round(S.gnd||S.alt)+'m','計算条件: 受信点高 '+S.rh+'m / 14素子八木アンテナ(各局の方向へ向けた場合) / ケーブル損失 '+S.fd+'dB','',
+   '■ 14素子で受信可能(電界強度50dBμV/m以上・強い順):',ok.length?ok.map(line).join('\n'):'  なし','',
+   '■ その他受信の可能性のある局(電界強度35〜50dBμV/m未満・要現地確認):',ot.length?ot.map(line).join('\n'):'  なし','',
    '※町丁目の代表点による概算値です。建物・樹木の影響は含みません。最終判断は現地測定でご確認ください。'].join('\n')}
 $('bMemo').onclick=async()=>{const el=$('memo');try{await navigator.clipboard.writeText(el.value);msg('相談メモをコピーしました。')}catch(e){el.focus();el.select();msg('メモを選択しました。端末のコピー操作でコピーしてください。',1)}};
 $('bSet').onclick=()=>{const la=parseCoord($('iLat').value),lo=parseCoord($('iLon').value),al=parseFloat($('iAlt').value);
