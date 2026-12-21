@@ -44,7 +44,7 @@ h1{font-size:clamp(17px,5.2vw,32px);white-space:nowrap;color:light-dark(#2a7d3a,
 .ulist .empty{font-size:13px;color:#6b7488}
 .navs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .navs a{display:inline-block;padding:7px 12px;border-radius:999px;background:#2f6fd6;color:#fff;font-size:13px;font-weight:700;text-decoration:none;line-height:1.2}
-.navs a.ap{background:#3a3f4e}
+.navs a.yj{background:#e0332a}
 .card .navs a{color:#fff}
 .focus b{font-size:20px;display:block}
 .ctrl{display:flex;flex-wrap:wrap;gap:8px;padding:12px clamp(16px,4vw,32px);align-items:center}
@@ -958,7 +958,7 @@ const updUNav=()=>{const v=$('pre').value,u=v&&v[0]==='u'?UP[+v.slice(1)]:null;$
 const UCK=new Set();
 const renderUP=()=>{const el=$('uList');if(!el)return;
   if(!UP.length){el.innerHTML='<div class="empty">登録地点はまだありません。座標を表示した状態で「現在地を登録」を押してください。</div>';return}
-  el.innerHTML='<table class="utbl"><thead><tr><th>共有</th><th>名前(変更可)</th><th>操作</th></tr></thead><tbody>'+UP.map((u,i)=>{const q=(+u[1]).toFixed(6)+','+(+u[2]).toFixed(6);return `<tr><td><input type="checkbox" data-i="${i}" aria-label="共有に含める" ${UCK.has(u[0])?'checked':''}></td><td class="n"><input type="text" class="rn" data-i="${i}" value="${esc(u[0])}" maxlength="30" aria-label="地点名"></td><td><div class="ac"><button data-a="use" data-i="${i}">使う</button><a href="https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=driving" target="_blank" rel="noopener" title="Googleマップでナビ" aria-label="Googleマップでナビ">G</a><a href="https://maps.apple.com/?daddr=${q}&dirflg=d" target="_blank" rel="noopener" title="Appleマップでナビ" aria-label="Appleマップでナビ">A</a><button data-a="up" data-i="${i}" aria-label="上へ" ${i?'':'disabled'}>▲</button><button data-a="dn" data-i="${i}" aria-label="下へ" ${i<UP.length-1?'':'disabled'}>▼</button><button data-a="del" data-i="${i}" aria-label="削除" title="削除">✕</button></div></td></tr>`}).join('')+'</tbody></table>'};
+  el.innerHTML='<table class="utbl"><thead><tr><th>共有</th><th>名前(変更可)</th><th>操作</th></tr></thead><tbody>'+UP.map((u,i)=>{const q=(+u[1]).toFixed(6)+','+(+u[2]).toFixed(6);return `<tr><td><input type="checkbox" data-i="${i}" aria-label="共有に含める" ${UCK.has(u[0])?'checked':''}></td><td class="n"><input type="text" class="rn" data-i="${i}" value="${esc(u[0])}" maxlength="30" aria-label="地点名"></td><td><div class="ac"><button data-a="use" data-i="${i}">使う</button><a href="https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=driving" target="_blank" rel="noopener" title="Googleマップでナビ" aria-label="Googleマップでナビ">G</a><a href="https://map.yahoo.co.jp/place?lat=${q.split(',')[0]}&lon=${q.split(',')[1]}&zoom=17&maptype=basic" target="_blank" rel="noopener" title="Yahoo!マップで表示" aria-label="Yahoo!マップで表示">Y</a><button data-a="up" data-i="${i}" aria-label="上へ" ${i?'':'disabled'}>▲</button><button data-a="dn" data-i="${i}" aria-label="下へ" ${i<UP.length-1?'':'disabled'}>▼</button><button data-a="del" data-i="${i}" aria-label="削除" title="削除">✕</button></div></td></tr>`}).join('')+'</tbody></table>'};
 const saveUP=()=>{try{localStorage.setItem(LSU,JSON.stringify(UP))}catch(e){}};
 const fillPre=()=>{try{renderUP()}catch(_){}$('pre').innerHTML='<option value="">— 地点を選択 —</option>'+(UP.length?'<optgroup label="登録地点">'+UP.map((u,i)=>`<option value="u${i}">${esc(u[0])}</option>`).join('')+'</optgroup>':'')+'<optgroup label="主な地点">'+PRESETS.map((p,i)=>`<option value="p${i}">${esc(p[0])}</option>`).join('')+'</optgroup><optgroup label="中継局の送信所(全'+ST.length+'局)">'+[...ST].map((x,i)=>[x,i]).sort((a,b)=>(RDG[a[0].n]||a[0].n).localeCompare(RDG[b[0].n]||b[0].n,'ja')).map(([x,i])=>`<option value="s${i}">${esc(x.n)}${x.ch?' ('+esc(x.ch)+'ch)':''}</option>`).join('')+'</optgroup>'};
 fillPre();
@@ -1043,7 +1043,7 @@ async function adSearch(){
 
 /* ---- 中継局へのナビ ---- */
 function navLinks(s){if(!s||!isFinite(s.lat)||!isFinite(s.lon))return '';const q=(+s.lat).toFixed(6)+','+(+s.lon).toFixed(6);
-  return `<span class="navs"><a href="https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=driving" target="_blank" rel="noopener">Googleマップでナビ</a><a class="ap" href="https://maps.apple.com/?daddr=${q}&dirflg=d" target="_blank" rel="noopener">Appleマップでナビ</a></span>`}
+  return `<span class="navs"><a href="https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=driving" target="_blank" rel="noopener">Googleマップでナビ</a><a class="yj" href="https://map.yahoo.co.jp/place?lat=${q.split(',')[0]}&lon=${q.split(',')[1]}&zoom=17&maptype=basic" target="_blank" rel="noopener">Yahoo!マップで表示</a></span>`}
 /* ---- profile ---- */
 let PF=null;
 function pfFill(){const sel=$('pfSel');if(!sel)return;let cur=PF||sel.value,L=TA.filter(s=>s.e!=null).slice();if(!L.length)L=TA.slice();
