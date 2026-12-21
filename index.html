@@ -158,7 +158,8 @@ new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:no
       <div class="row" style="grid-template-columns:repeat(3,minmax(0,1fr));align-items:end"><div><label for="iRh" style="white-space:nowrap">受信点高 m</label><input id="iRh" inputmode="decimal" value="4"></div><div><label for="iGn" style="white-space:nowrap">利得 dB</label><input id="iGn" inputmode="decimal" value="6.8〜10.5"></div><div><label for="iFd" style="white-space:nowrap">ケーブル損失 dB</label><input id="iFd" inputmode="decimal" value="0"></div></div>
       <div class="btns"><button id="bSet">この座標を使う</button></div>
       <div class="row" style="grid-template-columns:1fr auto;align-items:end;margin-top:8px"><div><label for="ptName">登録名（現在の緯度・経度を地点として登録）</label><input id="ptName" maxlength="30" placeholder="例: 自宅アンテナ" style="min-width:0"></div><button id="bReg" class="pri" style="min-height:44px;white-space:nowrap">現在地を登録</button></div>
-      <div class="btns" style="margin-top:6px"><button id="bUDel" style="display:none">選択中の登録地点を削除</button></div>
+      <div class="btns" style="margin-top:6px"><button id="bUDel" style="display:none">選択中の登録地点を削除</button><button id="bUShare">登録地点を共有</button></div>
+      <p class="note" id="uShMsg" style="margin:4px 0 0"></p>
       <div id="uNav"></div>
       <p class="note">緯度・経度は「度.分.秒」(例 36.34.13)で表示・入力します(10進数も可)。GPSの標高が取得できない場合は手入力してください。見通し判定の精度に影響します。住所検索は町丁目の代表点（番地までの精度ではありません）です。正確な地点は座標の直接入力またはGPSをお使いください。</p>
       <h2 style="font-size:17px;margin:14px 0 8px">受信相談メモ</h2>
@@ -946,6 +947,20 @@ $('bReg').onclick=()=>{let nm=($('ptName').value||'').trim();if(!isFinite(S.lat)
   if(!nm)nm=S.lat.toFixed(5)+','+S.lon.toFixed(5);
   const rec=[nm,+S.lat.toFixed(6),+S.lon.toFixed(6),Math.round(S.alt||0)],k=UP.findIndex(u=>u[0]===nm);if(k>=0)UP[k]=rec;else UP.push(rec);
   saveUP();fillPre();const i=UP.findIndex(u=>u[0]===nm);$('pre').value='u'+i;$('bUDel').style.display='';updUNav();$('ptName').value='';msg('「'+nm+'」を登録しました(この端末のブラウザに保存)。')};
+const PUBURL='https://franky0957.github.io/tochigi-relay-finder-app/';
+const b64e=o=>{const b=new TextEncoder().encode(JSON.stringify(o));let s='';b.forEach(c=>s+=String.fromCharCode(c));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const b64d=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return JSON.parse(new TextDecoder().decode(u))};
+$('bUShare').onclick=async()=>{const m=$('uShMsg');if(!UP.length){m.textContent='共有する登録地点がありません。先に「現在地を登録」で地点を登録してください。';return}
+  const url=PUBURL+'#pts='+b64e(UP);
+  try{if(navigator.share){await navigator.share({title:'栃木県中継局ファインダー 登録地点',text:'登録地点('+UP.length+'件)を共有します。リンクを開くと取り込めます。',url});m.textContent='共有しました。'}
+    else{await navigator.clipboard.writeText(url);m.textContent='共有リンクをコピーしました。メールやチャットに貼り付けて送ってください(受け取った方がリンクを開くと、地点を取り込めます)。'}}
+  catch(e){if(e&&e.name==='AbortError')return;try{await navigator.clipboard.writeText(url);m.textContent='共有リンクをコピーしました。'}catch(_){m.textContent='共有リンク: '+url}}};
+(function impHash(){const h=location.hash||'';const k=h.indexOf('pts=');if(k<0)return;
+  try{const a=b64d(h.slice(k+4)).filter(x=>Array.isArray(x)&&x[0]&&isFinite(x[1])&&isFinite(x[2])).map(x=>[String(x[0]).slice(0,30),+x[1],+x[2],isFinite(x[3])?+x[3]:0]);
+    if(a.length&&confirm('共有された登録地点 '+a.length+'件('+a.slice(0,3).map(x=>x[0]).join('、')+(a.length>3?' ほか':'')+')を取り込みますか?\n同じ名前の地点は上書きされます。')){
+      for(const r of a){const i=UP.findIndex(u=>u[0]===r[0]);if(i>=0)UP[i]=r;else UP.push(r)}saveUP();fillPre();msg('登録地点を'+a.length+'件取り込みました。「地点を選ぶ」の「登録地点」から選べます。')}}
+  catch(e){msg('共有リンクの内容を読み取れませんでした。',1)}
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}})();
 $('bUDel').onclick=()=>{const v=$('pre').value;if(!v||v[0]!=='u')return;const u=UP[+v.slice(1)];if(!u)return;UP.splice(+v.slice(1),1);saveUP();fillPre();$('bUDel').style.display='none';updUNav();msg('登録地点「'+u[0]+'」を削除しました。')};
 /* ---- address search ---- */
 let ADR=null;
