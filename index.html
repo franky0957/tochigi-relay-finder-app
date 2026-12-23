@@ -722,7 +722,8 @@ function drawPano(){
     ctx.beginPath();ctx.roundRect(x-p._tw/2,ly-8,p._tw,17,4);ctx.fill();if(fj){ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke()}
     ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p._txt,x,ly+1)}
   // 栃木県庁舎(本館) 高さ81.8m・地上15階
-  let KCO=null;   // 県庁舎の遮蔽領域(より遠い鉄塔を隠す)
+  let KCO=null;   // 県庁舎の遮蔽領域(より遠い鉄塔・駅・施設を隠す)
+  const kcClip=dd=>{if(KCO&&KCO.kd<dd-0.05){ctx.beginPath();ctx.rect(0,0,W,H);for(const q of KCO.r)ctx.rect(q[0],q[1],q[2]-q[0],q[3]-q[1]);ctx.clip('evenodd')}};
   {const KC={lat:36.565444,lon:139.883528,h:81.8},o2={lat:S.lat,lon:S.lon},kd=dist(o2,KC),kb=brg(o2,KC);
     if(kd>0.08&&kd<40&&Math.abs(sd(kb-S.hd))<=S.fov/2+2){
       const g=DEM?demAt(KC.lat,KC.lon):(S.gnd||0),ho=Math.max(S.alt,S.gnd||0)+S.rh,ab=elev(kd,ho,g),at=elev(kd,ho,g+KC.h),sk2=S.sky;
@@ -737,6 +738,7 @@ function drawPano(){
         ctx.fillStyle='#8a3b12';ctx.beginPath();ctx.roundRect(x-tw/2,ly-8,tw,17,4);ctx.fill();
         ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,x,ly+1)}}}
   // 新幹線の線路
+  ctx.save();if(KCO&&KCO.kd<1.5)kcClip(99);
   {const o4={lat:S.lat,lon:S.lon},ho4=Math.max(S.alt,S.gnd||0)+S.rh,sk4=S.sky,nv4=S.env&&S.env.e<-3,hf=dark(),quads=[];
     const half=S.fov/2+2,cl=Math.cos(o4.lat*Math.PI/180);
     for(const [sg,kd4] of SHK.map(s=>[s,0]).concat(HWY.map(s=>[s,1]),[[LRT,2]])){
@@ -769,6 +771,7 @@ function drawPano(){
     ctx.globalAlpha=1;
     if(quads.length){ctx.font='bold 11px "Zen Kaku Gothic New",sans-serif';}
   }
+  ctx.restore();
   // スポーツ施設
   const lblRows=[];
   {const o5={lat:S.lat,lon:S.lon},ho5=Math.max(S.alt,S.gnd||0)+S.rh,sk5=S.sky,nv5=S.env&&S.env.e<-3,list5=[],rows5=lblRows;
@@ -779,7 +782,7 @@ function drawPano(){
       let km=-1;if(sk5){for(let k=0;k<sk5.B;k++)if(sk5.cd[k]<d-0.3)km=k}
       const bl=(sk5&&km>=0)?skyAng(sk5,km,b):-99;if(at<=bl-0.3)continue;
       const x=W/2+sd(b-S.hd)*sc,yb=Y(ab),yt=Y(at),hh=Math.max(yb-yt,8),vxe=Math.max(1,Math.min(6,hh/Math.max(1e-6,(at-ab)*sc))),wb=Math.max(14,f.w/(d*1000)*(180/Math.PI)*sc*vxe);
-      ctx.save();drawStadium(ctx,x,yb,hh,wb,f.k,dark()||nv5,Math.min(.5,d/60)*.6);ctx.restore();
+      ctx.save();kcClip(d);drawStadium(ctx,x,yb,hh,wb,f.k,dark()||nv5,Math.min(.5,d/60)*.6);ctx.restore();
       ctx.font='bold 10px "Zen Kaku Gothic New",sans-serif';const txt=f.n+' '+(d<10?d.toFixed(1):Math.round(d))+'km',tw=ctx.measureText(txt).width+9;let ly=Math.min(H-52,yb+14);for(let q=0;q<6;q++){const bx=x-tw/2;if(!rows5.some(r=>bx<r[0]+r[2]+3&&bx+tw>r[0]-3&&Math.abs(ly-r[1])<18))break;ly+=18}rows5.push([x-tw/2,ly,tw]);
       ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,yb);ctx.lineTo(x,ly-8);ctx.stroke();
       ctx.fillStyle='#5b3a8a';ctx.beginPath();ctx.roundRect(x-tw/2,ly-8,tw,16,4);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,x,ly+.5)}}
@@ -792,7 +795,7 @@ function drawPano(){
       let km=-1;if(sk3){for(let k=0;k<sk3.B;k++)if(sk3.cd[k]<d-0.3)km=k}
       const bl=(sk3&&km>=0)?skyAng(sk3,km,b):-99;if(at<=bl-0.3)continue;
       const x=W/2+sd(b-S.hd)*sc,yb=Y(Math.max(ab,Math.min(ab,at-0.05))),yt=Y(at),hh=Math.max(yb-yt,5),vxe=Math.max(1,Math.min(6,hh/Math.max(1e-6,(at-ab)*sc))),wb=Math.max(6,(st[3]?70:42)/(d*1000)*(180/Math.PI)*sc*vxe);
-      ctx.save();drawEki(ctx,x,yb,hh,wb,dark(),nv3,Math.min(.5,d/60)*.6,!!st[3]);ctx.restore();
+      ctx.save();kcClip(d);drawEki(ctx,x,yb,hh,wb,dark(),nv3,Math.min(.5,d/60)*.6,!!st[3]);ctx.restore();
       if(d<=14){ctx.font='bold 10px "Zen Kaku Gothic New",sans-serif';const txt='JR'+st[0]+'駅 '+(d<10?d.toFixed(1):Math.round(d))+'km',tw=ctx.measureText(txt).width+9;
         let ly=Math.min(H-52,yb+30);for(let t=0;t<6;t++){const bx=x-tw/2;if(!rows3.some(q=>bx<q[0]+q[2]+3&&bx+tw>q[0]-3&&Math.abs(ly-q[1])<18))break;ly+=18}
         if(ly<H-44){rows3.push([x-tw/2,ly,tw]);ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,yb);ctx.lineTo(x,ly-8);ctx.stroke();
