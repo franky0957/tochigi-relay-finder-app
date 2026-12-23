@@ -1006,7 +1006,7 @@ $('bUImp').onclick=()=>{const v=($('uImp').value||'').trim();if(!v){msg('共有�
 $('bUDel').onclick=()=>{const v=$('pre').value;if(!v||v[0]!=='u')return;const u=UP[+v.slice(1)];if(!u)return;UP.splice(+v.slice(1),1);saveUP();fillPre();$('bUDel').style.display='none';updUNav();msg('登録地点「'+u[0]+'」を削除しました。')};
 /* ---- address search ---- */
 let ADR=null;
-const adN=t=>t.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[－−‐―]/g,'-').replace(/[\s　]+/g,'').replace(/[ヶケが]/g,'ケ').replace(/大字/g,'').replace(/栃木県/g,'');
+const adN=t=>t.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[－−‐―]/g,'-').replace(/[\s　]+/g,'').replace(/[ヶケが]/g,'ケ').replace(/鎧/g,'鐙').replace(/大字/g,'').replace(/栃木県/g,'');
 const KN='〇一二三四五六七八九十',n2k=n=>n<10?KN[n]:n<20?'十'+(n%10?KN[n%10]:''):KN[Math.floor(n/10)]+'十'+(n%10?KN[n%10]:'');
 async function adLoad(){if(ADR)return ADR;const r=await fetch('addr.json');if(!r.ok)throw new Error('住所データを読み込めませんでした');ADR=await r.json();return ADR}
 function adFind(q0){
