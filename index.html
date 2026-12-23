@@ -245,7 +245,7 @@ new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:no
 <script>
 {
 const R=6371,K=0.13;let VEX=2;
-const LV=[[80,'強電界','ok'],[70,'中電界','ok'],[60,'放送区域内(端)','ok'],[55,'区域端付近','warn'],[-99,'区域外','ng']];
+const LV=[[80,'強電界','ok'],[70,'中電界','ok'],[60,'区域内','ok'],[55,'区域端付近','warn'],[-99,'区域外','ng']];
 const gainFor=ch=>S.ant==='14'?(c=>6.8+(c-13)*3.7/39)(Math.min(52,Math.max(13,+ch||29))):S.gain;
 const ecol=e=>e==null?'#6b7389':e>=60?'#1e8a4c':e>=48?'#e07800':'#6b7389';
 const spec=s=>{const m=s.memo||'',o=/出力([\d.]+W)/.exec(m),e=/ERP([\d.]+W)/.exec(m),p=/([HV])偏波/.exec(m);return [o?'出力'+o[1]:'',e?'ERP'+e[1]:'',p?p[1]+'偏波':''].filter(Boolean).join('・')};
