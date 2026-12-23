@@ -1055,28 +1055,36 @@ function pfFill(){const sel=$('pfSel');if(!sel)return;let cur=PF||sel.value,L=TA
 /* ---- 宇都宮タワー(八幡山): 赤本データの鉄塔高70m・東京タワー型の赤白塗り電波塔(展望室は地上30m) ---- */
 const TWR={'宇都宮':{h:70,deck:30,base:150}};
 function drawTower(c,x,yb,yt,dk){
+  // 宇都宮タワー(八幡山): 実写に合わせ、広がる赤白の脚部 → 展望室(白い円盤+ガラス帯・上に機器) → 細い赤白の鉄塔 → 白いアンテナ部 → 赤白のマスト
   const h=yb-yt;if(h<3){return}
-  const wb=h*.17,mast=.78,wAt=t=>t<mast?wb*Math.pow(1-t/mast,1.5)+h*.012:h*.012*(1-(t-mast)/(1-mast)*.7);
-  const N=7,col=i=>i%2?'#f4f1ea':'#e5481f',al=dk?.9:1;c.save();c.globalAlpha=al;
-  // body: bands
-  for(let i=0;i<N;i++){const t0=i/N*mast,t1=(i+1)/N*mast,ya=yb-t0*h,yc=yb-t1*h,wa=wAt(t0),wc=wAt(t1);
-    c.fillStyle=col(i);c.beginPath();c.moveTo(x-wa,ya);c.lineTo(x-wc,yc);c.lineTo(x+wc,yc);c.lineTo(x+wa,ya);c.closePath();c.fill()}
-  // inner opening (lattice look)
-  if(h>24){c.fillStyle=dk?'rgba(20,30,50,.55)':'rgba(120,150,190,.55)';c.beginPath();const ya=yb-.02*h;c.moveTo(x-wAt(.02)*.55,ya);for(let t=.02;t<=mast*.92;t+=.02)c.lineTo(x-wAt(t)*.55,yb-t*h);for(let t=mast*.92;t>=.02;t-=.02)c.lineTo(x+wAt(t)*.55,yb-t*h);c.closePath();c.fill();
-    c.strokeStyle='rgba(60,60,60,.65)';c.lineWidth=Math.max(.6,h/90);const m=Math.round(h/9);for(let q=0;q<m;q++){const t0=q/m*mast*.92,t1=(q+1)/m*mast*.92;c.beginPath();c.moveTo(x-wAt(t0)*.55,yb-t0*h);c.lineTo(x+wAt(t1)*.55,yb-t1*h);c.moveTo(x+wAt(t0)*.55,yb-t0*h);c.lineTo(x-wAt(t1)*.55,yb-t1*h);c.stroke()}}
-  // legs outline
-  c.strokeStyle='#7a2a12';c.lineWidth=Math.max(.8,h/70);c.beginPath();for(let t=0;t<=mast;t+=.02)c[t?'lineTo':'moveTo'](x-wAt(t),yb-t*h);c.stroke();c.beginPath();for(let t=0;t<=mast;t+=.02)c[t?'lineTo':'moveTo'](x+wAt(t),yb-t*h);c.stroke();
-  // mast + top antenna
-  c.strokeStyle='#e5481f';c.lineWidth=Math.max(1,h*.02);c.beginPath();c.moveTo(x,yb-mast*h);c.lineTo(x,yt);c.stroke();
-  // observation deck (30m/89m)
-  const td=TWR['宇都宮'].deck/TWR['宇都宮'].h,yd=yb-td*h,wd=wAt(td)+h*.045,hd=Math.max(2,h*.06);
-  c.fillStyle='#f4f1ea';c.fillRect(x-wd,yd-hd,wd*2,hd);c.fillStyle='#e5481f';c.fillRect(x-wd,yd-hd,wd*2,hd*.4);c.strokeStyle='#555';c.lineWidth=.8;c.strokeRect(x-wd,yd-hd,wd*2,hd);
-  // upper small platform
-  const tu=.62,yu=yb-tu*h,wu=wAt(tu)+h*.022;c.fillStyle='#d9d4c8';c.fillRect(x-wu,yu-h*.025,wu*2,h*.025);
-  // aviation light
-  c.fillStyle='#ff2a2a';c.beginPath();c.arc(x,yt,Math.max(1.2,h*.025),0,7);c.fill();
-  // base footing
-  c.fillStyle='#6d6a62';c.fillRect(x-wb-h*.02,yb-h*.015,2*wb+h*.04,h*.015+1);
+  const td=TWR['宇都宮'].deck/TWR['宇都宮'].h,red='#e5481f',wht='#f4f1ea',al=dk?.9:1;c.save();c.globalAlpha=al;
+  const wLeg=t=>h*.10*Math.pow(Math.max(0,1-t/.6),1.2)+h*.036;            // 脚部(下ほど広い)
+  const wSh=h*.034;                                                        // 展望室より上の細い鉄塔
+  const wAt=t=>t<td?wLeg(t):wSh;
+  const N=9,tTop=.62;                                                      // 脚部〜細い鉄塔の赤白の帯
+  for(let i=0;i<N;i++){const t0=td*i/N,t1=td*(i+1)/N,ya=yb-t0*h,yc=yb-t1*h;c.fillStyle=i%2?wht:red;c.beginPath();c.moveTo(x-wLeg(t0),ya);c.lineTo(x-wLeg(t1),yc);c.lineTo(x+wLeg(t1),yc);c.lineTo(x+wLeg(t0),ya);c.closePath();c.fill()}
+  if(h>24){ // 格子の抜け
+    c.fillStyle=dk?'rgba(20,30,50,.55)':'rgba(150,175,205,.6)';c.beginPath();c.moveTo(x-wLeg(.02)*.55,yb-.02*h);for(let t=.02;t<=td*.97;t+=.02)c.lineTo(x-wLeg(t)*.55,yb-t*h);for(let t=td*.97;t>=.02;t-=.02)c.lineTo(x+wLeg(t)*.55,yb-t*h);c.closePath();c.fill();
+    c.strokeStyle='rgba(70,60,56,.7)';c.lineWidth=Math.max(.6,h/110);const m=Math.max(4,Math.round(h/10));for(let q=0;q<m;q++){const t0=q/m*td*.97,t1=(q+1)/m*td*.97;c.beginPath();c.moveTo(x-wLeg(t0)*.55,yb-t0*h);c.lineTo(x+wLeg(t1)*.55,yb-t1*h);c.moveTo(x+wLeg(t0)*.55,yb-t0*h);c.lineTo(x-wLeg(t1)*.55,yb-t1*h);c.stroke()}}
+  c.strokeStyle='#7a2a12';c.lineWidth=Math.max(.8,h/80);c.beginPath();for(let t=0;t<=td;t+=.02)c[t?'lineTo':'moveTo'](x-wLeg(t),yb-t*h);c.stroke();c.beginPath();for(let t=0;t<=td;t+=.02)c[t?'lineTo':'moveTo'](x+wLeg(t),yb-t*h);c.stroke();
+  // 展望室(白い円盤+ガラス帯)と上の機器
+  const yd=yb-td*h,wd=h*.125,hd=Math.max(2,h*.058);
+  c.fillStyle='#d8d6cf';c.fillRect(x-wd*1.0,yd-hd*.3,wd*2,hd*.3);                                  // 下面
+  c.fillStyle='#8fb4c4';c.fillRect(x-wd*.94,yd-hd*.82,wd*1.88,hd*.52);                              // ガラス帯
+  c.fillStyle=wht;c.fillRect(x-wd*1.04,yd-hd*1.12,wd*2.08,hd*.3);                                  // 上縁
+  c.fillStyle='#e9e7e1';c.fillRect(x-wd*.8,yd-hd*1.5,wd*1.6,hd*.4);                                // 機器室
+  c.fillStyle='#fff';for(const dx of [-.62,-.2,.22,.62])c.fillRect(x+wd*dx-wd*.12,yd-hd*1.68,wd*.24,hd*.2);
+  c.strokeStyle='#555';c.lineWidth=.7;c.strokeRect(x-wd*1.04,yd-hd*1.12,wd*2.08,hd*1.12);
+  const yTopDeck=yd-hd*1.5;
+  // 展望室より上: 細い赤白の鉄塔 → 白いアンテナ部 → 赤白のマスト
+  const tA=.62,yA=yb-tA*h,tB=.78,yB=yb-tB*h;
+  const ns=4;for(let i=0;i<ns;i++){const ya=yTopDeck-(yTopDeck-yA)*i/ns,yc=yTopDeck-(yTopDeck-yA)*(i+1)/ns;c.fillStyle=i%2?wht:red;c.fillRect(x-wSh,yc,wSh*2,ya-yc)}
+  c.strokeStyle='rgba(70,60,56,.6)';c.lineWidth=Math.max(.5,h/130);if(h>30)for(let q=0;q<5;q++){const y0=yTopDeck-(yTopDeck-yA)*q/5,y1=yTopDeck-(yTopDeck-yA)*(q+1)/5;c.beginPath();c.moveTo(x-wSh,y0);c.lineTo(x+wSh,y1);c.moveTo(x+wSh,y0);c.lineTo(x-wSh,y1);c.stroke()}
+  c.fillStyle=wht;c.fillRect(x-h*.027,yB,h*.054,yA-yB);c.strokeStyle='#9a968c';c.lineWidth=.7;c.strokeRect(x-h*.027,yB,h*.054,yA-yB);   // アンテナ部(白)
+  if(h>40){c.beginPath();for(let q=1;q<4;q++){const yy=yB+(yA-yB)*q/4;c.moveTo(x-h*.027,yy);c.lineTo(x+h*.027,yy)}c.stroke()}
+  const nm=4;for(let i=0;i<nm;i++){const ya=yB-(yB-yt)*i/nm,yc=yB-(yB-yt)*(i+1)/nm;c.fillStyle=i%2?wht:red;c.fillRect(x-Math.max(.7,h*.007),yc,Math.max(1.4,h*.014),ya-yc)}
+  c.fillStyle='#ff2a2a';c.beginPath();c.arc(x,yt,Math.max(1.2,h*.02),0,7);c.fill();
+  c.fillStyle='#6d6a62';c.fillRect(x-wLeg(0)-h*.02,yb-h*.015,2*wLeg(0)+h*.04,h*.015+1);
   c.restore()}
 const TWG={"足尾":["pole",12.0],"足利":["sq",50.0],"足利月谷":["pz",14.0],"足利名草":["sq",28.0],"足利西宮":["id",14.0],"足利五十部":["sq",24.5],"今市":["id",20.0],"岩舟":["tm",10.5],"鹿沼":["id",14.0],"鹿沼板荷":["id",14.0],"上河内":["sq",25.0],"烏山神長":["pz",14.0],"烏山向田":["sq",17.5],"刈生田":["ntt",40],"閑馬":["pz",14.0],"閑馬宮内":["pz",14.0],"喜連川":["id",17.0],"鬼怒藤原":["pz",14.9],"葛生":["sq",12.0],"葛生仙波":["pz",14.9],"葛生牧町":["pz",14.9],"黒羽川上":["pz",14.0],"黒羽須賀川":["sq",24.5],"黒羽須賀川下":["pz",15.0],"黒羽中野内":["pz",14.0],"黒羽前田":["sq",21.0],"鴻野山":["sq",28.0],"塩谷船生":["sq",28.0],"中禅寺湖":["id",20.0],"都賀大柿":["sq",21.0],"栃木大森":["sq",21.0],"名草上町":["pz",14.0],"那須芦野":["pz",14.0],"那須伊王野":["sq",17.5],"那須稲沢":["id",14.0],"那須高原":["pole",3.0],"那須成沢":["pz",14.0],"那須寄居":["id",20.0],"日光清滝":["id",20.0],"日光所野":["sq",17.5],"日光広久保":["pz",14.0],"日光山口":["sq",24.5],"馬頭":["sq",17.0],"益子":["sq",24.5],"益子上大羽":["pz",14.9],"みかも山":["tm",10.5],"南那須志鳥":["pz",14.0],"矢板":["tri",11.0]};
 /* 一般局の鉄塔: 赤本の送信柱形式・鉄塔高さに基づく簡易図 (sq=四角鉄塔, tri=三角鉄塔, id=iD鉄塔, tm=TM型, ntt=NTT鉄塔, pz=パンザマスト, pole=鉄柱) */
