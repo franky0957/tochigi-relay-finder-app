@@ -1145,6 +1145,7 @@ function drawKencho(c,x,yb,hh,wb,dk,sunL,night,fog,seed){
   blk(x-tw*.5-tw*.62-tw*.30,tw*.30,U*15,tan,tanS,4,6,glass,.02);
   const lt=blk(x-tw*.5-tw*.62,tw*.62,U*28,grey,greyS,7,8,glass,.018);
   c.fillStyle=tone(pil);c.fillRect(x-tw*.5-tw*.64,lt-Math.max(1,U*1.2),tw*.66,Math.max(1,U*1.2));
+  {const gh=U*28*2/7,gx=x-tw*.5-tw*.62,gw=tw*.62;c.fillStyle=tone(sc([158,154,164]));c.fillRect(gx,yb-gh,gw,gh);c.fillStyle='rgba(30,30,40,.35)';const nn=6;for(let k=0;k<nn;k++)c.fillRect(gx+gw*(.06+.94*k/nn),yb-gh*.85,Math.max(1,gw*.04),gh*.7);c.strokeStyle='rgba(0,0,0,.25)';c.lineWidth=1;c.strokeRect(gx+.5,yb-gh+.5,gw-1,gh-1)}   // 御影石調の基壇(下2層)
   const et=blk(x+tw*.5-tw*.02,tw*.62,U*31.6,tan,tanS,8,7,glass,.02);
   c.fillStyle=tone(pil);c.fillRect(x+tw*.5-tw*.04,et-Math.max(1,U*1.2),tw*.66,Math.max(1,U*1.2));
   // 本館: 下2層(灰色ルーバー+柱) / 3〜14階(帯状窓) / 最上階(吹き抜け) / 張り出す屋根スラブ
