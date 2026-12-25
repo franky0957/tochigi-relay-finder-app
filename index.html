@@ -835,8 +835,8 @@ function drawPano(){
   ctx.fillStyle='#d9381e';ctx.beginPath();ctx.moveTo(W/2-7,H-30);ctx.lineTo(W/2+7,H-30);ctx.lineTo(W/2,H-40);ctx.fill();
   $('hdg').textContent=`${Math.round(norm(S.hd))}° ${dir16(S.hd)}${S.cmp?' ・コンパス':''}`;
   const f=$('focus');
-  const byDir=focS&&focS.e!=null?focS:null,bs=byDir||(T.length?T:TA).filter(s=>s.e!=null).sort((x,y)=>y.e-x.e)[0];
-  if(bs){const fh=`<small style="display:block;color:#9aa5bb;font-size:12px">${byDir?'方位で選択した中継局':'最大電界強度の中継局'}</small><b>${esc(bs.n)}${bs.ch?' '+esc(bs.ch)+'ch':''}</b>電界強度 ${bs.e.toFixed(0)} dBμV/m ・ ${esc(lvl(bs.eJ)[0])}<br>${dir16(bs.b)} ${bs.b.toFixed(0)}° ・ 距離 ${bs.d.toFixed(1)} km ・ 仰角 ${bs.a.toFixed(2)}°<br>${navLinks(bs)}`;if(f.dataset.k!==fh){f.innerHTML=fh;f.dataset.k=fh}f.style.borderLeftColor=ecol(bs.e)}
+  const byDir=focS&&focS.e!=null?focS:null,bs=byDir||TA.filter(s=>s.e!=null).sort((x,y)=>y.e-x.e)[0];
+  if(bs){const fh=`<small style="display:block;color:#9aa5bb;font-size:12px">${byDir?'方位で選択した中継局':'最大電界強度の中継局'}</small><b>${esc(bs.n)}${bs.ch?' '+esc(bs.ch)+'ch':''}</b>電界強度 ${bs.e.toFixed(0)} dBμV/m ・ ${esc(lvl(bs.eJ)[0])}${bs.los?'':' ・ 山影(回折損失 -'+bs.loss.toFixed(0)+'dB加味)'}<br>${dir16(bs.b)} ${bs.b.toFixed(0)}° ・ 距離 ${bs.d.toFixed(1)} km ・ 仰角 ${bs.a.toFixed(2)}°<br>${navLinks(bs)}`;if(f.dataset.k!==fh){f.innerHTML=fh;f.dataset.k=fh}f.style.borderLeftColor=ecol(bs.e)}
   else{f.innerHTML='中継局のデータがありません。';f.dataset.k='';f.style.borderLeftColor=''}f.classList.toggle('none',!bs);
 }
 
