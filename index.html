@@ -1360,10 +1360,12 @@ function renderMemo(){
   const el=$('memo');if(!el)return;
   const pol=s=>(/([HV])偏波/.exec(s.memo||'')||[])[1]||'-';
   const line=s=>'  '+s.n+(s.ch?' '+s.ch+'ch':'')+' / アンテナ方向 '+dir16(s.b)+' '+s.b.toFixed(0)+'°(真方位) / '+pol(s)+'偏波'+(pol(s)==='V'?'(アンテナ垂直設置)':pol(s)==='H'?'(アンテナ水平設置)':'')+' / '+s.d.toFixed(1)+'km / 電界強度 '+(s.e==null?'-':s.e.toFixed(0))+'dBμV/m'+(s.los?'':' (山影 -'+s.loss.toFixed(0)+'dB加味)');
-  const ok=TA.filter(s=>s.e!=null&&s.e>=50).sort((x,y)=>y.e-x.e),ot=TA.filter(s=>s.e!=null&&s.e>=35&&s.e<50).sort((x,y)=>y.e-x.e);
+  const rk=s=>s.e>=50?'【14素子で受信可能】':s.e>=35?'【受信の可能性・要確認】':'【区域外・受信困難】';
+  const all=TA.filter(s=>s.e!=null&&s.e>=20).sort((x,y)=>y.e-x.e);
   el.value=['【受信相談メモ】','場所: '+(S.addr||S.src),'座標: '+fmtDMS(S.lat)+', '+fmtDMS(S.lon)+' / 地形標高 '+Math.round(S.gnd||S.alt)+'m','計算条件: 受信点高 '+S.rh+'m / 14素子八木アンテナ(各局の方向へ向けた場合) / ケーブル損失 '+S.fd+'dB','',
-   '■ 14素子で受信可能(電界強度50dBμV/m以上・強い順):',ok.length?ok.map(line).join('\n'):'  なし','',
-   '■ その他受信の可能性のある局(電界強度35〜50dBμV/m未満・要現地確認):',ot.length?ot.map(line).join('\n'):'  なし','',
+   '■ 中継局一覧(山影・区域外を含む / 電界強度20dBμV/m以上 / 強い順)',
+   '  判定の目安: 50dBμV/m以上=14素子で受信可能、35〜50=受信の可能性あり(要現地確認)、35未満=区域外・受信困難','',
+   all.length?all.map((s,i)=>(i+1)+'. '+rk(s)+'\n'+line(s)).join('\n'):'  なし','',
    '※町丁目の代表点による概算値です。建物・樹木の影響は含みません。最終判断は現地測定でご確認ください。'].join('\n')}
 $('bMemo').onclick=async()=>{const el=$('memo');try{await navigator.clipboard.writeText(el.value);msg('相談メモをコピーしました。')}catch(e){el.focus();el.select();msg('メモを選択しました。端末のコピー操作でコピーしてください。',1)}};
 $('bSet').onclick=()=>{const la=parseCoord($('iLat').value),lo=parseCoord($('iLon').value),al=parseFloat($('iAlt').value);
